@@ -1,14 +1,18 @@
 /*
- * Procedure content for the pre-op instructions site.
+ * Patient packet content for the pre-op packet builder.
+ *
+ * Staff use the builder to print this content for the patient, so every
+ * string here is written to the patient.
  *
  * How to edit (see README.md for more):
  *   - Text is plain text. Do not put HTML in strings.
- *   - These tokens are filled in from clinic-config.js or the link:
+ *   - These tokens are filled in from the builder form (or clinic-config.js):
  *       {clinicName} {clinicPhone} {afterHoursPhone} {surgeonName}
  *       {arrivalTime} {fever} {clearHours} {lightHours} {heavyHours}
  *     {blank} prints a fill-in line.
  *   - `shared` holds sections used by every procedure. Each procedure adds to
- *     or replaces them (see the field notes on the first procedure).
+ *     them (see the field notes on the first procedure).
+ *   - Only procedures done under sedation or anesthesia belong here.
  *   - Search for "TODO(physician-review)" to find items that need a
  *     physician to confirm before this is used with patients.
  *
@@ -19,24 +23,24 @@ window.PREOP_DATA = {
   lastReviewed: "", // TODO(physician-review): set after physician review, e.g. "2027-01-15"
 
   categories: [
-    { id: "bladder", name: "Bladder", blurb: "Procedures that look inside or treat the bladder.", icon: "bladder" },
-    { id: "prostate", name: "Prostate", blurb: "Procedures for an enlarged prostate or to check for prostate cancer.", icon: "prostate" },
-    { id: "kidney", name: "Kidney and kidney stones", blurb: "Procedures to remove kidney stones or treat the kidney.", icon: "kidney" }
+    { id: "bladder", name: "Bladder" },
+    { id: "prostate", name: "Prostate" },
+    { id: "kidney", name: "Kidney and kidney stones" }
   ],
 
   shared: {
-    // Shown under "What to expect > In the weeks before" for procedures with anesthesia.
-    beforeAnesthesia: [
+    // "What to expect > In the weeks before"
+    before: [
       "You may need tests before surgery, like blood tests, a urine test, or an EKG (a heart test). Some people also need a visit with their primary care doctor or heart doctor.",
-      "Ask your care team which medicines to stop and when. Write the plan in the medicine table on this page.",
+      "Ask your care team which medicines to stop and when. Your plan is in the medicine table in this packet.",
       "If you smoke or vape, try to stop now. Even a few days without smoking helps your body heal.",
       "Plan for an adult to drive you home and stay with you for the first 24 hours.",
       // TODO(physician-review): confirm the pre-op phone call workflow (timing, who calls).
       "Someone from the surgery team may call you 1 business day before surgery to confirm your arrival time. If you have not heard by the afternoon before, call {clinicPhone}."
     ],
 
-    // Shown under "What to expect > On the day" for procedures with anesthesia.
-    dayAnesthesia: [
+    // "What to expect > On the day of your procedure"
+    day: [
       "Plan to be there for several hours. Most of this time is check-in and recovery.",
       "A nurse will check you in and ask about your health, medicines, and allergies.",
       "An IV (a small tube in a vein) will be placed in your hand or arm to give fluids and medicine.",
@@ -72,8 +76,7 @@ window.PREOP_DATA = {
         "\"Clear\" means you can see through it. Orange juice, milk, smoothies, and protein shakes are not clear liquids.",
         "Do not drink alcohol for 24 hours before surgery.",
         // TODO(physician-review): gum, mints, and hard candy policy varies by anesthesia department.
-        "Ask your team if gum, mints, or hard candy are OK on the day of surgery.",
-        "If you take a GLP-1 medicine (like Ozempic, Wegovy, Mounjaro, or Zepbound), your team may ask you to drink only clear liquids for the whole day before surgery. See the Medicines section."
+        "Ask your team if gum, mints, or hard candy are OK on the day of surgery."
       ]
     },
 
@@ -84,7 +87,7 @@ window.PREOP_DATA = {
         key: "Do not stop or change a blood thinner on your own. Your surgeon and the doctor who prescribes it will decide together if and when you stop it, and when to start it again.",
         points: [
           "Tell your surgeon right away if you have a heart stent, an artificial (mechanical) heart valve, or have had a blood clot or stroke, especially in the past year.",
-          "Write the date of your last dose in the medicine table below."
+          "Your last dose and restart date are in the medicine plan in this packet. If they are blank, ask your care team."
         ],
         examples: [
           "Warfarin (Coumadin, Jantoven)",
@@ -110,6 +113,8 @@ window.PREOP_DATA = {
         // escalation phase, higher doses, GI symptoms). Confirm the local
         // anesthesia department's policy and whether it differs.
         title: "GLP-1 medicines (for diabetes or weight loss)",
+        // Added to the fasting notes when this section is included.
+        fastingNote: "If you take a GLP-1 medicine (like Ozempic, Wegovy, Mounjaro, or Zepbound), your team may ask you to drink only clear liquids for the whole day before surgery. See the Medicines section.",
         intro: "These medicines slow down how fast your stomach empties. Food can stay in your stomach longer, even when you follow the fasting rules.",
         examples: [
           "Semaglutide (Ozempic, Wegovy, Rybelsus)",
@@ -169,7 +174,7 @@ window.PREOP_DATA = {
           // TODO(physician-review): confirm NSAID hold interval (7 days used here) and whether it applies to all procedures listed.
           "Stop NSAID pain relievers 7 days before surgery, unless your surgeon says otherwise. These include ibuprofen (Advil, Motrin), naproxen (Aleve), meloxicam (Mobic), and diclofenac (Voltaren pills).",
           "Acetaminophen (Tylenol) is OK to take.",
-          "If a doctor told you to take aspirin for your heart, see Blood thinners above. Do not stop it on your own."
+          "If a doctor told you to take aspirin for your heart, do not stop it on your own. Ask your surgeon and the doctor who prescribed it."
         ]
       },
 
@@ -181,18 +186,10 @@ window.PREOP_DATA = {
           "Some blood pressure pills and water pills are often skipped on the morning of surgery. Examples: lisinopril, losartan, and furosemide (Lasix). Ask your team.",
           "Use your inhalers as usual on the morning of surgery, and bring them with you."
         ]
-      },
-
-      office: {
-        title: "Your other medicines",
-        points: [
-          "Take all your usual medicines, including diabetes medicines, as you normally would, unless your doctor tells you otherwise.",
-          "Tell us if you take an antibiotic or have any drug allergies."
-        ]
       }
     },
 
-    bringAnesthesia: [
+    bring: [
       "Photo ID and insurance card",
       "A list of all your medicines (with doses) and allergies. Include vitamins and over-the-counter medicines.",
       "Your inhalers, and your CPAP or BiPAP machine if you use one for sleep apnea",
@@ -203,13 +200,7 @@ window.PREOP_DATA = {
       "An adult to drive you home"
     ],
 
-    bringOffice: [
-      "Photo ID and insurance card",
-      "A list of all your medicines (with doses) and allergies",
-      "Glasses or hearing aids if you use them"
-    ],
-
-    dayOfAnesthesia: [
+    dayOf: [
       "I followed the eating and drinking rules.",
       "I took only the medicines my team told me to take, with a small sip of water.",
       // TODO(physician-review): confirm whether a chlorhexidine (CHG) wash is used for any of these procedures.
@@ -221,11 +212,6 @@ window.PREOP_DATA = {
       "I did not smoke, vape, or use marijuana today.",
       "I know my arrival time: {arrivalTime}",
       "An adult will drive me home. (I cannot drive, or take a taxi, rideshare, or bus alone.)"
-    ],
-
-    dayOfOffice: [
-      "I know my appointment time.",
-      "I have my medicine list and ID with me."
     ],
 
     afterAnesthesia: [
@@ -242,13 +228,6 @@ window.PREOP_DATA = {
       "You have a new rash, cut, or skin infection near where surgery will be done",
       "Your health or medicines have changed",
       "You need to cancel or change your surgery"
-    ],
-
-    callAfterOffice: [
-      "A fever of {fever} or higher, or shaking chills",
-      "You cannot pee, or only a little comes out",
-      "Your urine is dark red or has clots",
-      "Pain that does not get better with acetaminophen (Tylenol)"
     ],
 
     callAfter: [
@@ -272,66 +251,20 @@ window.PREOP_DATA = {
   procedures: [
     // ------------------------------------------------------------------
     {
-      // URL id: procedure.html?p=cystoscopy-office
-      slug: "cystoscopy-office",
-      category: "bladder",
-      name: "Cystoscopy in the office",
-      aka: "Also called: flexible cystoscopy, bladder scope",
-      summary: "Your doctor uses a thin, bendable camera to look inside your bladder and urethra (the tube you pee through). It is done in the office while you are awake.",
-      // "office" uses the office lists (no fasting, no driver needed);
-      // "anesthesia" uses the anesthesia lists.
-      type: "office",
-      tags: ["Office", "Awake"],
-      facts: {
-        where: "Doctor's office",
-        anesthesia: "Numbing gel. You stay awake.",
-        // TODO(physician-review): confirm typical durations shown for each procedure.
-        time: "About 5 to 10 minutes",
-        home: "Right after. You can drive yourself."
-      },
-      before: [
-        // TODO(physician-review): confirm antibiotic/infection screening wording for office cystoscopy.
-        "Tell us if you have burning when you pee or think you have a bladder infection. Also tell us if you have an artificial heart valve or a joint replacement."
-      ],
-      day: [
-        // TODO(physician-review): confirm whether patients should arrive able to give a urine sample.
-        "You may be asked for a urine sample when you arrive, so try not to pee right before you check in.",
-        "You will undress from the waist down and lie on an exam table.",
-        "Numbing gel is put into the urethra. This makes the test more comfortable.",
-        "The doctor gently passes the camera into your bladder. Your bladder is filled with sterile water so the doctor can see. You may feel pressure and a strong need to pee.",
-        "The doctor will usually talk with you about what they saw right after the test."
-      ],
-      // "none", "standard", or "biopsy"
-      fasting: "none",
-      meds: {
-        // Replaces the shared blood thinner key message (optional).
-        // TODO(physician-review): confirm that anticoagulants/antiplatelets are generally continued for office cystoscopy.
-        bloodThinnersNote: "Most people keep taking their blood thinners for an office cystoscopy. Ask your team if you are not sure.",
-        // Which shared medicine blocks to show.
-        show: ["bloodThinners", "office"]
-      },
-      bowelPrep: null,
-      bring: [],
-      dayOf: ["I ate, drank, and took my medicines as usual."],
-      after: [
-        "Mild burning when you pee, and needing to pee often, are normal for 1 to 2 days.",
-        "Pink urine or a few drops of blood are normal for 1 to 2 days.",
-        "Drink extra water for the rest of the day, unless your doctor has told you to limit fluids.",
-        "You can go back to your normal activities right away."
-      ],
-      callAfter: ["Burning, pain, or blood in the urine that lasts more than 2 days or gets worse"],
-      er: []
-    },
-
-    // ------------------------------------------------------------------
-    {
+      // Field notes:
+      //   slug: stable id (used by the builder; keep it unique)
+      //   category: one of the `categories` ids above (groups the dropdown)
+      //   name / aka / summary: shown at the top of the packet
+      //   facts: the four "at a glance" boxes
+      //   before, day: added to the shared "What to expect" lists
+      //   bloodThinnersNote: optional line under "Blood thinners"
+      //   bowelPrep: null, or { intro, steps } (staff can leave it out)
+      //   bring, dayOf, after, callAfter, er: added to the shared lists
       slug: "cystoscopy-or",
       category: "bladder",
       name: "Cystoscopy in the operating room",
       aka: "May include: bladder biopsy, retrograde pyelogram (kidney X-ray), or placing or removing a stent",
       summary: "Your doctor uses a camera to look inside your bladder and urethra while you are asleep or sedated. Other steps may be done at the same time, like taking a small tissue sample (biopsy), taking X-ray pictures of the kidneys, or placing or removing a stent.",
-      type: "anesthesia",
-      tags: ["Surgery center or hospital", "Anesthesia", "Same day"],
       facts: {
         where: "Hospital or surgery center",
         anesthesia: "General anesthesia (asleep) or sedation",
@@ -347,11 +280,7 @@ window.PREOP_DATA = {
         "You may need to pee before you go home.",
         "If a stent was placed, you will be told how and when it will be removed."
       ],
-      fasting: "standard",
-      meds: {
-        bloodThinnersNote: "Your surgeon will tell you if you need to stop. This depends on what is being done. For example, a biopsy has more risk of bleeding.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      bloodThinnersNote: "Your surgeon will tell you if you need to stop. This depends on what is being done. For example, a biopsy has more risk of bleeding.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -372,8 +301,6 @@ window.PREOP_DATA = {
       name: "TURBT (bladder tumor removal)",
       aka: "Also called: transurethral resection of bladder tumor",
       summary: "Your surgeon removes a growth (tumor) from the inside of your bladder. A special camera is passed through the urethra, so no cuts are made on your skin. The tissue is sent to a lab to be checked.",
-      type: "anesthesia",
-      tags: ["Hospital or surgery center", "Anesthesia"],
       facts: {
         where: "Hospital or surgery center",
         anesthesia: "General anesthesia (asleep) or spinal",
@@ -391,11 +318,7 @@ window.PREOP_DATA = {
         "Your surgeon may put a medicine into your bladder right after surgery to lower the chance that the tumor comes back. It stays in for about 1 hour, then it is drained.",
         "Your team will tell you when and how you will get your lab results, usually at a follow-up visit."
       ],
-      fasting: "standard",
-      meds: {
-        bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -422,8 +345,6 @@ window.PREOP_DATA = {
       name: "TURP or HoLEP (prostate surgery to help you pee)",
       aka: "Also called: transurethral resection of the prostate, holmium laser enucleation of the prostate",
       summary: "Your surgeon removes the part of the prostate that blocks the flow of urine. This is done through the urethra with a camera, so no cuts are made on your skin. TURP uses an electric wire loop. HoLEP uses a laser.",
-      type: "anesthesia",
-      tags: ["Hospital", "Anesthesia"],
       facts: {
         where: "Hospital or surgery center",
         anesthesia: "General anesthesia (asleep) or spinal",
@@ -440,12 +361,8 @@ window.PREOP_DATA = {
         "Your bladder may be rinsed with fluid through the catheter for a while after surgery. This helps keep blood clots from forming.",
         "The tissue that is removed is sent to a lab to be checked."
       ],
-      fasting: "standard",
-      meds: {
-        // TODO(physician-review): confirm blood thinner wording; some surgeons perform HoLEP on continued anticoagulation/antiplatelet therapy.
-        bloodThinnersNote: "Your surgeon will tell you whether to stop your blood thinner. Some people having HoLEP can keep taking certain blood thinners. Only your surgeon can decide this.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      // TODO(physician-review): confirm blood thinner wording; some surgeons perform HoLEP on continued anticoagulation/antiplatelet therapy.
+      bloodThinnersNote: "Your surgeon will tell you whether to stop your blood thinner. Some people having HoLEP can keep taking certain blood thinners. Only your surgeon can decide this.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -471,40 +388,31 @@ window.PREOP_DATA = {
       category: "prostate",
       name: "Prostate biopsy",
       aka: "Also called: transrectal biopsy, transperineal biopsy, MRI fusion biopsy",
-      summary: "Your doctor takes small samples of the prostate with a thin needle, using ultrasound (and sometimes an MRI) as a guide. The samples are checked for cancer. The needle goes in either through the skin between the scrotum and anus (transperineal) or through the wall of the rectum (transrectal).",
-      type: "anesthesia",
-      // Biopsy can be done awake (local only) or with sedation; see fasting "biopsy".
-      tags: ["Office or surgery center", "Numbing or sedation"],
+      summary: "Your doctor takes small samples of the prostate with a thin needle, using ultrasound (and sometimes an MRI) as a guide. The samples are checked for cancer. This biopsy is done while you are sedated or asleep. The needle goes in either through the skin between the scrotum and anus (transperineal) or through the wall of the rectum (transrectal).",
+      // TODO(physician-review): biopsy is kept only as a sedation/anesthesia
+      // case (the site excludes local-only procedures). Confirm it belongs here.
       facts: {
-        where: "Office, surgery center, or hospital",
-        anesthesia: "Numbing medicine. Some people also get sedation or anesthesia.",
+        where: "Surgery center or hospital",
+        anesthesia: "Sedation or general anesthesia (asleep)",
         time: "About 15 to 30 minutes",
         home: "Same day"
       },
       before: [
-        "Ask which type of biopsy you are having, and whether you will be awake, sedated, or asleep. This changes how you prepare.",
         "You may need a urine test before the biopsy to check for infection.",
         // TODO(physician-review): confirm risk-factor screening for resistant organisms (prior post-biopsy infection, recent antibiotics, international travel, healthcare exposure) and timeframe.
-        "Tell us if you had an infection after a past biopsy, or if you took antibiotics, stayed in a hospital, or traveled outside the country in the past 6 months.",
-        "If you will have sedation or anesthesia, plan for an adult to drive you home."
+        "Tell us if you had an infection after a past biopsy, or if you took antibiotics, stayed in a hospital, or traveled outside the country in the past 6 months."
       ],
       day: [
-        "You will lie on your side, or on your back with your legs raised.",
-        "An ultrasound probe is placed in the rectum. This causes pressure, but it should not be painful.",
-        "Numbing medicine is given before the samples are taken. You may hear a clicking sound as each sample is taken.",
+        "You will be sedated or asleep, so you should not feel the biopsy.",
+        "An ultrasound probe is placed in the rectum to guide the needle.",
         // TODO(physician-review): confirm typical number of cores.
         "About 12 or more small samples are usually taken.",
         // TODO(physician-review): confirm antibiotic prophylaxis wording; transperineal approaches may use no or reduced prophylaxis.
         "You may be given an antibiotic before the biopsy. Take it exactly as directed.",
         "Your team will tell you how and when you will get your results."
       ],
-      fasting: "biopsy",
-      meds: {
-        // TODO(physician-review): confirm antithrombotic management for prostate biopsy (e.g., whether low-dose aspirin is continued).
-        bloodThinnersNote: "Blood thinners are often stopped before a biopsy. Some people may keep taking low-dose aspirin. Your surgeon and the doctor who prescribes your blood thinner will decide.",
-        sedationOnlyNote: "The GLP-1 and diabetes medicine instructions below matter most if you will have sedation or anesthesia. If you will be awake with only numbing medicine, ask your team what to do.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      // TODO(physician-review): confirm antithrombotic management for prostate biopsy (e.g., whether low-dose aspirin is continued).
+      bloodThinnersNote: "Blood thinners are often stopped before a biopsy. Some people may keep taking low-dose aspirin. Your surgeon and the doctor who prescribes your blood thinner will decide.",
       bowelPrep: {
         // TODO(physician-review): confirm enema use (typically transrectal only), timing, and type. Sodium phosphate enemas may be avoided in patients with kidney disease.
         intro: "Some people are asked to clean out the rectum before the biopsy. This is usually for a transrectal biopsy. Follow your team's instructions.",
@@ -523,8 +431,7 @@ window.PREOP_DATA = {
         "Mild soreness is common. Acetaminophen (Tylenol) is OK.",
         "Drink plenty of fluids.",
         // TODO(physician-review): confirm activity restrictions after prostate biopsy.
-        "Avoid hard exercise, heavy lifting, and bike riding for 2 to 3 days.",
-        "If you had sedation or anesthesia, do not drive for 24 hours."
+        "Avoid hard exercise, heavy lifting, and bike riding for 2 to 3 days."
       ],
       callAfter: [
         "You cannot pee, or only a little comes out",
@@ -542,8 +449,6 @@ window.PREOP_DATA = {
       name: "Robotic prostatectomy (prostate removal)",
       aka: "Also called: robotic-assisted radical prostatectomy, RALP",
       summary: "Your surgeon removes the prostate and the seminal vesicles to treat prostate cancer. It is done through several small cuts in your belly, using a robotic system that your surgeon controls. Nearby lymph nodes may also be removed.",
-      type: "anesthesia",
-      tags: ["Hospital", "General anesthesia", "Usually 1 night"],
       facts: {
         where: "Hospital",
         anesthesia: "General anesthesia (asleep)",
@@ -565,11 +470,7 @@ window.PREOP_DATA = {
         "Your shoulders may hurt from the gas used to fill your belly during surgery. This goes away in a few days.",
         "You will be asked to get up and walk the evening of surgery."
       ],
-      fasting: "standard",
-      meds: {
-        bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: {
         // TODO(physician-review): bowel prep before robotic prostatectomy varies by surgeon (none vs. clear-liquid diet the day before vs. enema). Confirm.
         intro: "Some surgeons ask for a bowel prep before this surgery, and some do not. Follow your surgeon's instructions.",
@@ -611,8 +512,6 @@ window.PREOP_DATA = {
       name: "Ureteroscopy with stent (kidney stone surgery)",
       aka: "Also called: URS, laser lithotripsy, ureteral stent",
       summary: "Your surgeon passes a thin camera through the urethra and bladder, up into the ureter (the tube that drains the kidney) or the kidney. Stones are broken up with a laser and removed. No cuts are made on your skin. A temporary tube called a stent is often left in to help urine drain while you heal.",
-      type: "anesthesia",
-      tags: ["Surgery center or hospital", "General anesthesia", "Same day"],
       facts: {
         where: "Hospital or surgery center",
         anesthesia: "General anesthesia (asleep)",
@@ -627,10 +526,6 @@ window.PREOP_DATA = {
         "Stone pieces may be sent to a lab to find out what they are made of. This helps prevent future stones.",
         "Sometimes the ureter is too narrow to reach the stone. If so, a stent is placed to let it widen, and the stone is treated in a second surgery a few weeks later."
       ],
-      fasting: "standard",
-      meds: {
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -659,8 +554,6 @@ window.PREOP_DATA = {
       name: "PCNL (kidney stone surgery through the back)",
       aka: "Also called: percutaneous nephrolithotomy, \"perc\"",
       summary: "Your surgeon removes large kidney stones through a small cut in your back or side. A tube is placed into the kidney, and a camera is used to break up and remove the stones.",
-      type: "anesthesia",
-      tags: ["Hospital", "General anesthesia", "Often 1 night"],
       facts: {
         where: "Hospital",
         anesthesia: "General anesthesia (asleep)",
@@ -679,11 +572,7 @@ window.PREOP_DATA = {
         "You may wake up with one or more tubes: a tube from your back that drains urine into a bag (nephrostomy tube), a stent, or a catheter in your bladder. These are often removed in 1 to 2 days, but some people go home with one.",
         "You may have an X-ray or CT scan after surgery to check for any stone pieces left behind."
       ],
-      fasting: "standard",
-      meds: {
-        bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -709,8 +598,6 @@ window.PREOP_DATA = {
       name: "Robotic or laparoscopic kidney surgery (nephrectomy or partial nephrectomy)",
       aka: "Also called: radical nephrectomy, partial nephrectomy, kidney removal",
       summary: "Your surgeon removes the whole kidney (nephrectomy) or only the part with a tumor (partial nephrectomy). This is done through several small cuts in your belly or side, often using a robotic system that your surgeon controls.",
-      type: "anesthesia",
-      tags: ["Hospital", "General anesthesia", "1 to 2 nights"],
       facts: {
         where: "Hospital",
         anesthesia: "General anesthesia (asleep)",
@@ -726,11 +613,7 @@ window.PREOP_DATA = {
         "Your shoulders may hurt from the gas used to fill your belly during surgery. This goes away in a few days.",
         "You will be asked to get up and walk the day of or the day after surgery."
       ],
-      fasting: "standard",
-      meds: {
-        bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
-        show: ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"]
-      },
+      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       // TODO(physician-review): bowel prep intentionally omitted (not routinely used). Add one here if your practice uses it.
       bowelPrep: null,
       bring: [],

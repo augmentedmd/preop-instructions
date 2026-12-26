@@ -1,13 +1,12 @@
 /*
- * Clinic settings.
+ * Clinic defaults for the pre-op packet builder.
  *
- * Edit the values below to set defaults for your clinic. Leave a value as ""
- * to show a friendly fallback on screen and a blank fill-in line when printed.
+ * These prefill the builder form. Staff can change any of them for a given
+ * packet, and the builder can remember clinic details on each computer.
+ * Leave a value as "" to start the field empty. Empty fields print as a
+ * blank line for the patient to fill in.
  *
- * Any value here can also be set per patient with URL query parameters
- * (see README.md, "Personalized links"). URL values win over these defaults.
- *
- * Do not put patient names or other identifiers here or in links.
+ * Never put patient information here.
  */
 window.PREOP_CLINIC = {
   clinicName: "",        // e.g. "Downtown Urology"
@@ -15,13 +14,11 @@ window.PREOP_CLINIC = {
   afterHoursPhone: "",   // after-hours / on-call line; falls back to clinicPhone
   surgeonName: "",       // e.g. "Dr. Jane Smith"
   location: "",          // e.g. "Main Hospital, 2nd floor surgery check-in"
-  surgeryDate: "",       // free text, e.g. "Tuesday, March 3"
-  arrivalTime: "",       // e.g. "6:30 AM" (used to work out fasting clock times)
 
   fasting: {
     // Current ASA guidance for healthy adults having elective procedures.
     // A clinic may make these longer (stricter). Values shorter than the ASA
-    // minimums below are ignored, both here and in URL parameters.
+    // minimums below are ignored, both here and in the builder form.
     clearLiquidsHours: 2,
     lightMealHours: 6,
     heavyMealHours: 8,

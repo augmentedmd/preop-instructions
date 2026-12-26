@@ -1,32 +1,69 @@
 # preop-instructions
 
-Patient-facing pre-operative instructions for common urology procedures, part of
+A pre-op packet builder for clinic staff, part of
 [AugmentedMD](https://augmentedmd.tools/) by Michael Gorin, M.D.
 
-Patients pick their procedure and get one clear, printable page that covers what
-to expect, medicines (blood thinners, GLP-1 medicines, diabetes medicines,
-supplements), eating and drinking before anesthesia, bowel prep (only where it
-applies), what to bring, a day-of checklist, after-surgery basics, and when to
-call or go to the ER. Clinics can send a personalized link that fills in their
-name, phone numbers, surgeon, arrival time, and fasting times.
+Staff choose the procedure and the details of the patient's case. The page
+builds a printable packet of instructions that is handed to the patient. The
+packet covers what to expect, the medicines the patient takes (blood thinners,
+GLP-1 medicines, diabetes medicines, supplements), eating and drinking before
+anesthesia with clock times, bowel prep (only where it applies and is ordered),
+what to bring, a day-of checklist, after-surgery basics, and when to call or go
+to the ER.
 
-> **These are general instructions.** Each page says that the patient's own care
-> team's instructions take precedence. Items that still need physician review are
-> marked in the code with `TODO(physician-review)` (see below).
+This site is for staff only. Patients never use it; they get the printed packet.
+
+> **These are general instructions.** Every packet says that the patient's own
+> care team's instructions take precedence. Items that still need physician
+> review are marked in the code with `TODO(physician-review)` (see below).
 
 ## Procedures included
 
-| Category | Procedure | URL id (`?p=`) |
+Only procedures done with sedation or general anesthesia are included.
+Procedures done under local anesthesia are left out on purpose.
+
+| Category | Procedure | Id (`slug`) |
 | --- | --- | --- |
-| Bladder | Cystoscopy in the office | `cystoscopy-office` |
 | Bladder | Cystoscopy in the operating room | `cystoscopy-or` |
 | Bladder | TURBT (bladder tumor removal) | `turbt` |
 | Prostate | TURP or HoLEP | `turp-holep` |
-| Prostate | Prostate biopsy | `prostate-biopsy` |
+| Prostate | Prostate biopsy (with sedation or anesthesia) | `prostate-biopsy` |
 | Prostate | Robotic prostatectomy | `robotic-prostatectomy` |
 | Kidney | Ureteroscopy with stent | `ureteroscopy` |
 | Kidney | PCNL | `pcnl` |
 | Kidney | Robotic or laparoscopic nephrectomy / partial nephrectomy | `nephrectomy` |
+
+## Using the builder
+
+1. Pick the procedure. If it can have a bowel prep, a checkbox appears to
+   include or leave out those instructions.
+2. Fill in the patient's name (optional), surgery date, arrival time, and where
+   to go. With an arrival time, the packet prints clock times for when to stop
+   eating and drinking. Without one, it prints blank lines to write them in.
+3. Check what the patient takes: blood thinners, GLP-1 medicines, or diabetes
+   medicines add their sections. Supplements, pain relievers, and everyday
+   medicines are on by default.
+4. Optionally fill in the medicine plan (medicine, last dose, restart) and any
+   special instructions from the surgeon. Unfilled plan rows print as blank
+   lines.
+5. Check the clinic details, then press **Print packet**. Only the packet prints.
+6. Press **Start next patient** to clear the patient fields and keep the clinic.
+
+The preview on the right shows exactly what will print. Anything left empty
+prints as a blank line to fill in by hand.
+
+## Privacy
+
+- Everything runs in the browser. Nothing is sent to a server.
+- Patient fields (name, date, arrival time, location, medicine plan, special
+  instructions) are never saved. They are gone when the page is closed or
+  **Start next patient** is pressed.
+- When **Remember clinic details** is checked, only the clinic fields (clinic
+  name, surgeon, phone numbers, location, fasting hours) are kept in this
+  browser's `localStorage` under `preop-builder-clinic`. Uncheck it to remove
+  them.
+- The page title shows the procedure, never the patient's name, so it does not
+  end up in browser history or print headers.
 
 ## Structure
 
@@ -36,16 +73,14 @@ also when opened directly from disk.
 
 ```
 preop-instructions/
-├── index.html               # Landing page: patient picks a procedure
-├── procedure.html           # Instructions page, rendered from data (?p=<id>)
-├── clinic-link.html         # "For clinics": builds a personalized patient link
+├── index.html               # The builder: form on the left, packet preview on the right
 ├── assets/
 │   ├── augmentedmd-logo.svg
-│   ├── css/styles.css       # AugmentedMD tokens + layout + print styles
+│   ├── css/styles.css       # AugmentedMD tokens, layout, and print styles
 │   └── js/
-│       ├── clinic-config.js # Clinic defaults (name, phone, fasting hours, ...)
-│       ├── procedures.js    # ALL procedure content lives here
-│       └── app.js           # Rendering, URL prefill, link builder
+│       ├── clinic-config.js # Clinic defaults that prefill the form
+│       ├── procedures.js    # ALL packet content lives here
+│       └── app.js           # Form handling and packet rendering
 └── README.md
 ```
 
@@ -58,31 +93,35 @@ python3 -m http.server 8000
 
 The look follows the AugmentedMD style guide (`augmentedmd` repo,
 `.cursor/skills/augmentedmd-style-guide`). The one addition is a dark red used
-only for the "When to go to the ER" box.
+only for the "When to go to the ER" section.
 
 ## Editing procedures
 
-All patient-facing content is in `assets/js/procedures.js`.
+All packet text is in `assets/js/procedures.js`. It is written to the patient,
+since the patient reads the printed packet.
 
-- **`shared`** holds sections every procedure uses: fasting rules, medicine
-  guidance, what to bring, the day-of checklist, after-anesthesia basics, and
-  when to call or go to the ER. Change something here and it changes on every page.
+- **`shared`** holds sections every packet uses: what to expect, fasting rules,
+  the medicine blocks (`bloodThinners`, `glp1`, `diabetes`, `supplements`,
+  `painRelievers`, `everyday`), what to bring, the day-of checklist,
+  after-anesthesia basics, and when to call or go to the ER. Change something
+  here and it changes in every packet.
 - **`procedures`** is a list with one object per procedure. Each one adds its own
-  items to the shared lists. Key fields:
-  - `slug`: the id used in the URL (`procedure.html?p=<slug>`).
-  - `category`: `bladder`, `prostate`, or `kidney` (see `categories`).
-  - `type`: `"anesthesia"` uses the anesthesia lists (fasting, ride home, GLP-1
-    and diabetes guidance). `"office"` uses the shorter office lists.
-  - `facts`: the four "at a glance" boxes (where, anesthesia, how long, going home).
+  items to the shared lists. Fields:
+  - `slug`: the procedure id.
+  - `category`: `bladder`, `prostate`, or `kidney` (see `categories`). Sets the
+    group in the procedure menu.
+  - `name`, `aka`, `summary`: the packet title and opening lines.
+  - `facts`: short lines under "What to expect" (where, anesthesia, how long,
+    going home).
   - `before`, `day`: items under "What to expect".
-  - `fasting`: `"standard"`, `"none"`, or `"biopsy"` (depends on sedation).
-  - `meds.show`: which shared medicine blocks to show. `meds.bloodThinnersNote`
-    adds a procedure-specific line under Blood thinners.
-  - `bowelPrep`: `null`, or `{ intro, steps }` to add a Bowel prep section.
+  - `bloodThinnersNote`: a procedure-specific line under Blood thinners.
+  - `bowelPrep`: `null`, or `{ intro, steps }`. When set, the builder shows the
+    bowel prep checkbox.
   - `bring`, `dayOf`, `after`, `callAfter`, `er`: extra items for this procedure.
 
 **To add a procedure,** copy an existing object in `procedures`, give it a new
-`slug`, and edit the text. It appears on the landing page automatically.
+`slug`, and edit the text. It appears in the procedure menu automatically. Only
+add procedures done with sedation or general anesthesia.
 
 Writing rules:
 
@@ -93,8 +132,8 @@ Writing rules:
 - You can use these tokens in any string:
   `{clinicName}` `{clinicPhone}` `{afterHoursPhone}` `{surgeonName}`
   `{arrivalTime}` `{fever}` `{clearHours}` `{lightHours}` `{heavyHours}`, and
-  `{blank}` for a fill-in line on the printed page. If a clinic value is not set,
-  a friendly fallback is shown, like "your surgeon's office".
+  `{blank}` for a fill-in line. If a value is not filled in, the packet prints a
+  blank line or a plain fallback like "your surgeon's office".
 
 ### Physician review
 
@@ -106,69 +145,37 @@ grep -rn "TODO(physician-review)" assets/js
 ```
 
 After review, set `lastReviewed` at the top of `procedures.js`. The date then
-shows in the page footer.
+prints in the packet footer.
 
 ## Clinic settings
 
-`assets/js/clinic-config.js` sets the defaults for one clinic: name, phone,
-after-hours phone, surgeon, location, date, arrival time, fasting hours, and the
-fever threshold. Leave a value as `""` to show a fallback on screen and a blank
-line on the printed page.
+`assets/js/clinic-config.js` sets the defaults that prefill the clinic fields:
+clinic name, phone, after-hours phone, surgeon, location, fasting hours, and the
+fever threshold. Leave a value as `""` to start the field empty. Never put
+patient information in this file.
 
 Fasting defaults follow current ASA guidance for healthy adults: clear liquids
 until 2 hours before, a light meal (or milk) until 6 hours before, and fried or
-fatty food or meat until 8 hours before. A clinic can make these longer. Values
-shorter than these minimums are ignored.
-
-## Personalized links (URL prefill)
-
-Any clinic setting can be filled in for one patient through the link. Values in
-the link override `clinic-config.js`. The **For clinics** page
-(`clinic-link.html`) builds these links and a ready-to-send text message.
-
-| Parameter | Meaning | Example |
-| --- | --- | --- |
-| `p` | Procedure id (see table above). Leave out to open the procedure list. | `ureteroscopy` |
-| `clinic` | Clinic name | `Downtown Urology` |
-| `phone` | Office phone (becomes a tap-to-call link) | `(555) 123-4567` |
-| `afterhours` | After-hours phone (defaults to `phone`) | `(555) 765-4321` |
-| `surgeon` | Surgeon's name | `Dr. Jane Smith` |
-| `date` | Surgery date (free text) | `Tuesday, March 3` |
-| `arrive` | Arrival time. If it can be read as a time, the page shows clock times to stop eating and drinking. | `6:30 AM` |
-| `location` | Where to go | `Main Hospital, 2nd floor` |
-| `clear` | Hours before arrival to stop clear liquids (minimum 2) | `3` |
-| `food` | Hours before arrival to stop a light meal (minimum 6) | `8` |
-
-Example:
-
-```
-procedure.html?p=ureteroscopy&clinic=Downtown%20Urology&phone=(555)%20123-4567&surgeon=Dr.%20Jane%20Smith&date=Tuesday%2C%20March%203&arrive=6%3A30%20AM
-```
-
-Notes:
-
-- **Do not put patient names, dates of birth, record numbers, or other
-  identifiers in links.** Links can end up in browser history, message previews,
-  and server logs. Only clinic and appointment-logistics fields are supported.
-- The clinic fields carry over as the patient moves between pages.
-- Values are trimmed to 120 characters and always shown as plain text.
-- Clock times are counted back from the arrival time (`countFrom: "arrival"` in
-  `clinic-config.js`). Because arrival is earlier than anesthesia, this errs
-  toward a longer fast.
+fatty food or meat until 8 hours before. Staff can make the clear-liquid and
+light-meal times longer in the form. Values shorter than the minimums are
+raised to the minimum. Clock times are counted back from the arrival time
+(`countFrom: "arrival"`). Because arrival is earlier than anesthesia, this errs
+toward a longer fast.
 
 ## Printing
 
-Each procedure page has a **Print these instructions** button. The print layout
-hides navigation, uses black text on white, keeps the clinic details at the top,
-leaves blank lines for any details not filled in, includes a "My medicine plan"
-table to fill in, and keeps the emergency box on one page.
+**Print packet** prints only the packet, in black on white. It
+includes the case details at the top, numbered sections, checkboxes
+for the day-of checklist, a "My medicine plan" table, and blank lines for
+anything not filled in. The emergency section is kept on one page.
 
 ## Accessibility
 
-- Semantic headings and landmarks, a skip link, and visible focus outlines.
+- Semantic headings and landmarks, a skip link, labeled form fields, and visible
+  focus outlines.
 - Colors meet WCAG AA contrast.
-- Tap targets are at least 44 px. Checklists use real checkboxes.
-- Mobile-first layout that works from 320 px wide. Respects reduced-motion settings.
+- Tap targets are at least 44 px.
+- Works from 320 px wide. Respects reduced-motion settings.
 
 ## License
 
