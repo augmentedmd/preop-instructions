@@ -159,8 +159,14 @@ preop-instructions/
 │           └── ui.js              # Review panel
 ├── tests/                      # node --test; recorded RxNav responses in tests/fixtures
 ├── tools/                      # Rules validation and fixture recorders
+├── wrangler.jsonc              # Cloudflare Workers static-assets deploy
+├── .assetsignore               # Files kept off the deployed site (tests, tools, Python, ...)
 └── .github/workflows/tests.yml
 ```
+
+Cloudflare Workers Builds deploys the repository root as static assets using
+`wrangler.jsonc`. Without that file, Workers Builds would try to
+auto-configure the project from `package.json`, which only holds test scripts.
 
 To preview locally:
 
