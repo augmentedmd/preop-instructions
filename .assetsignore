@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+.assetsignore
+wrangler.jsonc
+package.json
+package-lock.json
+node_modules
+README.md
+tests
+tools
+rules/*.py
+rules/*.md
+rules/__pycache__

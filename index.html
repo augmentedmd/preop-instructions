@@ -62,6 +62,25 @@
             </div>
           </div>
           <span class="hint">The arrival time is used to print clock times for when to stop eating and drinking.</span>
+          <div class="field-row">
+            <div class="field">
+              <label for="f-start">Surgery start time</label>
+              <input id="f-start" type="time" aria-describedby="start-hint">
+            </div>
+            <div class="field">
+              <label for="f-tz">Patient's time zone</label>
+              <select id="f-tz">
+                <option value="America/New_York">Eastern</option>
+                <option value="America/Chicago">Central</option>
+                <option value="America/Denver">Mountain</option>
+                <option value="America/Phoenix">Arizona</option>
+                <option value="America/Los_Angeles">Pacific</option>
+                <option value="America/Anchorage">Alaska</option>
+                <option value="Pacific/Honolulu">Hawaii</option>
+              </select>
+            </div>
+          </div>
+          <span class="hint" id="start-hint">Used for medicine holds counted in hours and for GLP-1 fasting times.</span>
           <div class="field">
             <label for="f-location">Where to go</label>
             <input id="f-location" type="text" maxlength="160" placeholder="Main Hospital, 2nd floor surgery check-in">
@@ -72,17 +91,18 @@
           <legend>Medicines</legend>
           <div class="field">
             <label for="f-medlist">Patient's medication list</label>
-            <textarea id="f-medlist" rows="6" maxlength="4000" autocomplete="off" spellcheck="false" aria-describedby="medlist-hint" placeholder="One per line, for example:&#10;Eliquis 5 mg twice a day&#10;metformin 1000 mg&#10;lisinopril 20 mg"></textarea>
-            <span class="hint" id="medlist-hint">Paste from the chart. Brand or generic names, one per line. Each one gets a suggested plan below. Never saved or sent anywhere.</span>
+            <textarea id="f-medlist" rows="7" maxlength="8000" autocomplete="off" spellcheck="false" aria-describedby="medlist-hint" placeholder="One product per line, for example:&#10;Eliquis 5 mg twice a day&#10;Synjardy XR 25/1000 mg daily&#10;Lantus 30 units at bedtime&#10;RXCUI: 1364447&#10;NDC: 0003-0894-21"></textarea>
+            <span class="hint" id="medlist-hint">One product per line, with strength, route, and how often. You can enter an RxCUI or NDC instead (as shown). Only the medication text is sent to the National Library of Medicine's RxNorm service to identify it. Do not include the patient's name, MRN, or date of birth; lines that look like they do are not sent.</span>
           </div>
-          <label class="check"><input type="checkbox" id="f-kidney"><span>Reduced kidney function (CrCl under 50 mL/min)</span></label>
-          <p class="hint" id="risk-note"></p>
-          <div id="med-review"></div>
-          <label class="check review-check" id="reviewed-field" hidden><input type="checkbox" id="f-med-reviewed"><span>I checked this medicine plan. Any blood thinner plan is approved by the surgeon and the prescriber.</span></label>
-          <p class="group-label">Medicine sections in the packet</p>
-          <p class="hint">Sections turn on by themselves for medicines in the list. You can also add them by hand.</p>
-          <div id="case-meds" class="checks"></div>
-          <div id="general-meds" class="checks"></div>
+          <p class="group-label">Outside the protocol's scope</p>
+          <label class="check"><input type="checkbox" id="f-renal"><span>Known renal impairment</span></label>
+          <label class="check"><input type="checkbox" id="f-outscope"><span>Complex cardiovascular or thrombotic condition</span></label>
+          <span class="hint">The rules assume normal renal function. Either box sends every matched medicine to individualized review.</span>
+          <div class="med-check-row">
+            <button type="button" class="btn" id="med-check">Check medications</button>
+            <span class="hint" id="med-progress" role="status"></span>
+          </div>
+          <div id="med-summary" role="status"></div>
         </fieldset>
 
         <fieldset>
@@ -124,13 +144,6 @@
             </div>
           </div>
           <span class="hint" id="fast-hint">Hours before arrival. Defaults follow ASA guidance (2 and 6). You can make them longer, not shorter.</span>
-          <div class="field">
-            <label for="f-glp1">GLP-1 medicines</label>
-            <select id="f-glp1">
-              <option value="continue">Keep taking (2024 multisociety guidance)</option>
-              <option value="hold">Hold: weekly 7 days before, daily on surgery day</option>
-            </select>
-          </div>
           <label class="check"><input type="checkbox" id="f-remember"><span>Remember clinic details on this computer</span></label>
         </fieldset>
 
@@ -142,7 +155,7 @@
           <button type="button" class="btn" id="clear-patient">Start next patient</button>
         </div>
         <p class="print-reason" id="print-reason" role="status"></p>
-        <p class="hint">"Start next patient" clears the patient, date, medication list, and instructions. Clinic details stay.</p>
+        <p class="hint">"Start next patient" clears the patient, date, medication list, medication review, and instructions. Clinic details stay.</p>
       </form>
 
       <section class="preview" aria-labelledby="preview-title">
@@ -153,13 +166,40 @@
         <article class="packet" id="packet" aria-live="polite"></article>
       </section>
     </div>
+
+    <section class="med-panel" id="med-panel" aria-labelledby="med-panel-title" hidden>
+      <div class="med-panel-head">
+        <h2 id="med-panel-title">Medication review</h2>
+        <p class="med-status" id="med-status"></p>
+      </div>
+      <p class="hint">Recommendations come only from the rules library. Select a medication to see how it was identified, the rules and sources applied, and to correct, override, or approve it. Medications with no needed change are in the reconciliation list at the bottom.</p>
+      <div id="med-groups"></div>
+      <datalist id="rule-options"></datalist>
+      <div class="med-finalize">
+        <div class="field">
+          <label for="f-reviewer">Reviewing clinician</label>
+          <input id="f-reviewer" type="text" maxlength="60" autocomplete="off" placeholder="Name and credentials">
+        </div>
+        <div class="med-finalize-actions">
+          <button type="button" class="btn btn-primary" id="med-finalize" disabled>Finalize medication plan</button>
+          <button type="button" class="btn" id="med-audit">Download audit record</button>
+        </div>
+        <div id="med-finalize-reason" role="status"></div>
+      </div>
+      <details class="med-cache">
+        <summary>RxNorm cache</summary>
+        <p class="hint" id="med-cache-stats"></p>
+        <button type="button" class="btn btn-sm" id="med-cache-clear">Clear cached RxNorm lookups</button>
+        <p class="hint">Saved identification corrections are kept. Lookups are refreshed after 30 days.</p>
+      </details>
+    </section>
     <noscript><p class="pk-empty">This tool needs JavaScript. Please turn it on in your browser.</p></noscript>
   </main>
 
   <footer>
     <div>
       <div class="footer-brand">AugmentedMD</div>
-      <p class="footer-note">Staff tool. Packets contain general information; each patient's care team's instructions take precedence. Nothing you enter is sent or stored, except clinic details if you choose to remember them on this computer.</p>
+      <p class="footer-note">Staff tool. Packets contain general information; each patient's care team's instructions take precedence. Only medication names, strengths, RxCUIs, and NDCs are sent, to the National Library of Medicine's RxNorm service, to identify medications. Nothing about the patient is sent or stored. This browser keeps RxNorm lookups, identification corrections, and, if you choose, clinic details.</p>
     </div>
     <div class="footer-links">
       <a href="https://augmentedmd.tools/" rel="noopener noreferrer">AugmentedMD</a>
@@ -169,7 +209,7 @@
 
   <script src="assets/js/clinic-config.js"></script>
   <script src="assets/js/procedures.js"></script>
-  <script src="assets/js/medications.js"></script>
   <script src="assets/js/app.js"></script>
+  <script type="module" src="assets/js/meds/ui.js"></script>
 </body>
 </html>

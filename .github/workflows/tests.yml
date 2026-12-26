@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python reference matcher tests
+        working-directory: rules
+        run: python -m unittest -v test_preoperative_medication_matcher
+      - name: Rules library validation
+        run: npm run validate-rules
+      - name: Regex parity fixtures are current
+        run: |
+          npm run parity-fixtures
+          git diff --exit-code tests/fixtures/regex-parity.json
+      - name: JavaScript tests (recorded RxNav responses, no network)
+        run: npm test

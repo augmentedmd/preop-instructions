@@ -119,26 +119,92 @@ legend+*{clear:both}
 .checks{display:flex;flex-direction:column;gap:2px}
 .check{display:flex;align-items:flex-start;gap:10px;min-height:var(--tap);padding:9px 4px;cursor:pointer;font-size:15px;line-height:1.35}
 .check input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--blue);cursor:pointer}
-.check.detected span::after{content:" (from medication list)";color:var(--muted);font-weight:400}
 .check input:disabled{cursor:default}
-.review-check{margin-top:8px;padding:10px 12px;border:1.5px solid var(--blue);border-radius:10px;background:var(--card);font-weight:700}
 .print-reason{margin:8px 0 0;color:var(--muted);font-size:14px}
 .print-reason:empty{display:none}
 .staff-warn{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:14px}
-.med-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.med-item{padding:10px 12px 4px;border:1px solid var(--border);border-left:5px solid var(--blue);border-radius:10px;background:var(--white)}
-.med-item.act-stop{border-left-color:#9B1C1C}
-.med-item.act-skip,.med-item.act-lower{border-left-color:#B86E00}
-.med-item.act-take{border-left-color:#1D6B3A}
-.med-item.unknown{background:#FFFBF2}
-.med-item-head{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:6px}
-.med-item-name{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
-.med-item-match{color:var(--muted);font-size:13px}
-.med-item .field{margin-bottom:8px}
-.med-item .field label{font-size:13px}
-.med-item .field input,.med-item .field select{font-size:14px;padding:6px 8px}
 .staff-notes{margin:0 0 8px;padding:6px 10px 6px 26px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:13px}
 .staff-notes li{margin:2px 0}
+.med-check-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:12px 0 8px}
+.med-check-row .hint{margin:0}
+#med-summary p{margin:0 0 6px;font-size:14px}
+.ok-note{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--green-bg);color:var(--green);font-size:14px;font-weight:700}
+.btn-sm{min-height:36px;padding:5px 12px;font-size:14px;border-width:1.5px}
+.linkish{padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+
+/* ---------- Medication review ---------- */
+.med-panel{
+  margin:32px 0 0;padding:20px 24px 24px;border:1px solid var(--border);border-radius:var(--radius-card);
+  background:var(--white);box-shadow:var(--shadow-card);
+}
+.med-panel-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 16px}
+.med-panel-head h2{margin:0;font-size:22px}
+.med-status{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.pill{display:inline-block;padding:3px 10px;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--card);color:var(--navy);font-size:12.5px;font-weight:700}
+.pill-warn{border-color:#E9C98A;background:#FFF6E5;color:#6B4200}
+.med-pending{margin:8px 0;color:var(--muted);font-size:14px}
+.mg{margin:22px 0 0}
+.mg>h3,.mg>summary{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:18px;color:var(--navy)}
+.mg>summary{cursor:pointer;min-height:var(--tap);font-weight:700}
+.count{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:var(--radius-pill);background:var(--card);border:1px solid var(--border);font-size:13px}
+.mg-hold>h3{color:#8A1C1C}
+.mg-review>h3,.mg-unidentified>h3{color:#7A4B00}
+.mt-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+.med-table{width:100%;border-collapse:collapse;font-size:14px}
+.med-table th,.med-table td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.med-table thead th{background:var(--navy);color:var(--white);font-size:12.5px;letter-spacing:.02em;white-space:nowrap}
+.med-table td.small{font-size:13px;color:var(--text);min-width:16em}
+.med-table .warn-cell{color:#7A4B00;font-weight:700}
+.mr.decided{background:#F6FBF8}
+.mr-toggle{display:inline;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.mr-toggle::before{content:"\25B8\00A0";display:inline-block;text-decoration:none}
+.mr-toggle[aria-expanded=true]::before{content:"\25BE\00A0"}
+.mr-detail>td{background:#FAFCFF;padding:0}
+.act{display:inline-block;font-weight:700;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--navy);white-space:nowrap}
+.act-hold,.act-abstain{color:#8A1C1C}
+.act-dose_adjust{color:#7A4B00}
+.act-continue{color:var(--green)}
+.badge{display:inline-block;padding:2px 8px;border-radius:var(--radius-pill);font-size:12px;font-weight:700;white-space:nowrap}
+.b-auto{background:var(--card);color:var(--navy);border:1px solid var(--border)}
+.b-clin{background:var(--green-bg);color:var(--green);border:1px solid #A8DCC5}
+.b-warn{background:#FFF6E5;color:#6B4200;border:1px solid #E9C98A}
+.b-alert{background:var(--alert-bg);color:var(--alert);border:1px solid var(--alert-border)}
+.b-pending{background:#F1F3F6;color:var(--muted)}
+.md-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 22px;padding:14px 16px}
+.md-block{min-width:0}
+.md-block ul{margin:0;padding-left:18px;font-size:13.5px}
+.md-block li{margin:2px 0}
+.md-h{margin:0 0 4px;color:var(--navy);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.md-warn ul{color:#6B4200}
+.md-rule{display:block;color:var(--muted)}
+.md-actions{display:flex;flex-wrap:wrap;gap:8px}
+.md-note{margin:6px 0 0;font-size:13.5px}
+.md-err{margin:6px 0 0;color:var(--alert);font-size:13.5px}
+.md-err:empty{display:none}
+.md-sub{grid-column:1/-1;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--white)}
+.md-sub>summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:32px;display:flex;align-items:center}
+.md-sub .field,.md-inputs .field{max-width:520px;margin-bottom:8px}
+.md-sub .field label,.md-inputs .field label{font-size:13.5px}
+.md-sub .field input,.md-sub .field select,.md-inputs .field input,.md-inputs .field select{font-size:15px;min-height:38px;padding:6px 8px}
+.med-finalize{display:grid;grid-template-columns:minmax(220px,320px) auto;gap:8px 20px;align-items:end;margin:24px 0 0;padding:16px 0 0;border-top:1px solid var(--border)}
+.med-finalize .field{margin:0}
+.med-finalize-actions{display:flex;flex-wrap:wrap;gap:10px}
+#med-finalize-reason{grid-column:1/-1}
+#med-finalize-reason .staff-notes{margin-top:4px}
+.med-cache{margin:16px 0 0;font-size:14px}
+.med-cache summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:32px}
+
+/* Patient plan in the packet */
+.pk-section ol.med-timeline{list-style:none;margin:6px 0 12px;padding:0}
+.med-timeline>li{margin:0 0 10px;padding:8px 14px;border-left:4px solid var(--blue);background:var(--card);border-radius:0 8px 8px 0}
+.mt-when{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin:0 0 4px!important}
+.mt-when strong{color:var(--navy);font-size:16px}
+.mt-date{color:var(--muted);font-size:14px;font-weight:700}
+.med-timeline ul{margin:0!important}
+.glp1-box{border-left-color:#B86E00;background:#FFF8EC}
+.glp1-box ul{margin:6px 0 0;padding-left:20px}
+.pk-meds-meta{margin-top:4px!important;font-size:11.5px}
+
 .builder-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
 .builder-actions .btn{flex:1 1 auto}
 
@@ -207,9 +273,6 @@ legend+*{clear:both}
 .fasting-table .clock{display:block;margin-top:2px;color:var(--blue);font-weight:700}
 .med-plan td{height:38px}
 .med-plan .med-name{font-weight:700;overflow-wrap:anywhere}
-.med-plan .act{display:block;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--navy)}
-.med-plan .act-stop .act{color:#9B1C1C}
-.med-plan .act-detail{display:block}
 .med-plan td,.med-plan th{overflow-wrap:anywhere}
 .med-plan .blank{min-width:3em;width:100%}
 
@@ -240,6 +303,22 @@ legend+*{clear:both}
   .pk-section .pk-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pk-section .ex-list{columns:1}
 }
+@media(max-width:820px){
+  .med-panel{padding:16px 12px}
+  .mt-wrap{border:0;overflow:visible}
+  .med-table thead{display:none}
+  .med-table,.med-table tbody,.med-table tr,.med-table td{display:block;width:100%}
+  .med-table tr.mr{margin:0 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px 10px 0 0}
+  .med-table tr.mr-detail{margin:0 0 12px;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
+  .med-table tr.mr-detail[hidden]{display:block!important;height:0;margin-bottom:12px;border:0;border-top:1px solid var(--border)}
+  .med-table tr.mr-detail[hidden]>td{display:none}
+  .med-table td{border:0;padding:3px 0}
+  .med-table td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .med-table td:empty{display:none}
+  .med-table td.small{min-width:0}
+  .med-finalize{grid-template-columns:1fr}
+  .md-panel{grid-template-columns:1fr;padding:12px}
+}
 @media(max-width:620px){
   .med-plan{font-size:13px}
   .med-plan th,.med-plan td{padding:6px}
@@ -264,7 +343,7 @@ legend+*{clear:both}
 @media print{
   @page{margin:14mm 14mm 16mm}
   body{background:#fff;color:#000;font-size:10.5pt;line-height:1.4}
-  .brand-bar,.header,.hero,.builder,.preview-bar,footer,.skip-link,noscript{display:none!important}
+  .brand-bar,.header,.hero,.builder,.preview-bar,footer,.skip-link,noscript,.med-panel{display:none!important}
   main,.workspace,.preview{display:block;width:100%;margin:0;position:static}
   .packet{max-height:none;overflow:visible;padding:0;border:0;border-radius:0;box-shadow:none;color:#000;font-size:10.5pt}
   h2,h3,h4,.pk-clinic,.fill,.pk-details dd{color:#000}
@@ -294,7 +373,10 @@ legend+*{clear:both}
   .fasting-table th,.fasting-table td,.med-plan th,.med-plan td{border-color:#666;padding:6px 8px}
   .fasting-table tbody th,.fasting-table .clock{color:#000}
   .med-plan td{height:26px}
-  .med-plan .act,.med-plan .act-stop .act{color:#000}
+  .med-timeline>li{border-color:#000}
+  .mt-date{color:#000}
+  .glp1-box{border:2px solid #000}
+  .pk-meds-meta{color:#333}
   .box{border-color:#000}
   .pk-section.special{border-color:#000;break-inside:avoid}
   .pk-section.alert{background:none;border:2px solid #000;border-left-width:6px;break-inside:avoid}

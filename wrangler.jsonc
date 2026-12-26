@@ -1,0 +1,11 @@
+// Static site served by Workers Static Assets. With this file present, Workers
+// Builds deploys the repository root as-is instead of auto-configuring it from
+// package.json (which only holds test scripts). Files that should not be
+// public are listed in .assetsignore.
+{
+  "name": "preop-instructions",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "."
+  }
+}
