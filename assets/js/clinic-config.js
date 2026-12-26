@@ -37,10 +37,8 @@ window.PREOP_CLINIC = {
   feverF: 101,
   feverC: 38.3,
 
-  // Default plan for GLP-1 medicines in the medication list:
-  //   "continue"  keep taking (2024 multisociety guidance for most patients)
-  //   "hold"      weekly dose skipped in the 7 days before, daily dose
-  //               skipped on the day of surgery
-  // TODO(physician-review): match the local anesthesia department's policy.
-  glp1Policy: "continue"
+  // IANA time zone used for medication dates and times, e.g.
+  // "America/New_York". Leave "" to use this computer's time zone. Staff can
+  // change it per patient.
+  timeZone: ""
 };

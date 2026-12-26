@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "preoperative_medication_rules.schema.json",
+  "title": "Preoperative medication rules library",
+  "description": "Structure of rules/preoperative_medication_rules.json. Unknown fields are allowed so older readers keep working when fields are added; new fields must be optional. Clinical content is checked by assets/js/meds/rules-validate.js (npm run validate-rules).",
+  "type": "object",
+  "required": ["schema_version", "status", "source_definitions", "rules", "combination_products"],
+  "properties": {
+    "schema_version": { "type": "string", "description": "Version of this structure. Bump the minor version for added optional fields, the major version for anything a reader must understand." },
+    "library_version": { "type": "string", "description": "Optional. Version of the clinical content. Shown in the app, printed on the packet footer, and saved in each patient's audit record with the file's SHA-256. Falls back to schema_version when absent." },
+    "timing_conventions": {
+      "type": "object",
+      "description": "Optional. Practice-wide conventions for turning day-based rules into calendar dates.",
+      "properties": {
+        "hold_days_includes_procedure_day": {
+          "type": ["boolean", "null"],
+          "description": "Applies to day-based rules that do not set includes_procedure_day. null = not defined: the app prints the relative instruction and flags that the exact last-dose date was not calculated. true = the surgery day counts toward the hold. false = the hold days are all before the surgery day."
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "title": { "type": "string" },
+    "status": { "type": "string", "description": "For example DRAFT_CLINICAL_VALIDATION_REQUIRED. Shown in the app." },
+    "language": { "type": "string" },
+    "scope": { "type": "string" },
+    "source_definitions": {
+      "type": "object",
+      "description": "Source keys referenced by rule.source, with a human-readable citation.",
+      "additionalProperties": { "type": "string" }
+    },
+    "matching_contract": { "type": "object", "additionalProperties": { "type": "string" } },
+    "general_rules": { "type": "array", "items": { "type": "string" } },
+    "conditional_keys": {
+      "type": "object",
+      "description": "Every conditional_key used by a rule, with the policy it encodes.",
+      "additionalProperties": { "type": "string" }
+    },
+    "attribute_regex": { "type": "object", "additionalProperties": { "type": "string" } },
+    "essential_component_review_regex": { "type": "string" },
+    "precedence": {
+      "type": "object",
+      "description": "rule id -> rule ids it supersedes when both match (more specific formulation wins).",
+      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+    },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } },
+    "combination_products": { "type": "array", "items": { "$ref": "#/$defs/combination" } }
+  },
+  "$defs": {
+    "aliases": { "type": "array", "items": { "type": "string" } },
+    "fasting": {
+      "type": "object",
+      "required": ["clear_liquids_only_hours", "strict_npo_hours"],
+      "properties": {
+        "clear_liquids_only_hours": { "type": "number", "exclusiveMinimum": 0 },
+        "strict_npo_hours": { "type": "number", "exclusiveMinimum": 0 },
+        "comparator": { "enum": [">", ">="] }
+      }
+    },
+    "lab": {
+      "type": "object",
+      "required": ["test", "within_hours_before_surgery"],
+      "properties": {
+        "test": { "type": "string" },
+        "within_hours_before_surgery": { "type": "number", "exclusiveMinimum": 0 },
+        "operator": { "enum": ["<", "<=", ">", ">="] },
+        "value": { "type": "number" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": ["id", "category", "generic_name", "brand_names", "other_aliases", "regex", "action", "source", "requires_review"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "category": { "type": "string" },
+        "generic_name": { "type": "string" },
+        "brand_names": { "$ref": "#/$defs/aliases" },
+        "other_aliases": { "$ref": "#/$defs/aliases" },
+        "regex": { "type": "string", "description": "Python-compatible pattern applied to the normalized medication text. Must match the rule's own names." },
+        "action": { "enum": ["hold", "dose_adjust", "conditional", "review", "abstain"] },
+        "source": { "type": "string", "description": "Key in source_definitions." },
+        "source_pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "requires_review": { "type": "boolean" },
+        "instructions": { "type": "string" },
+        "timing": { "enum": ["morning_of_surgery", "one_month_before_surgery", "while_npo"] },
+        "hold_days": { "type": "integer", "exclusiveMinimum": 0 },
+        "hold_hours": { "type": "integer", "exclusiveMinimum": 0 },
+        "hold_comparator": { "enum": [">", ">="], "description": "Requires hold_days. '>' n days means the last dose is n+1 days out." },
+        "hold_unit": { "enum": ["calendar_days", "daily_doses"], "description": "Defaults to calendar_days. daily_doses counts doses omitted before the surgery day." },
+        "includes_procedure_day": { "type": "boolean", "description": "Whether the surgery day counts toward hold_days. Overrides timing_conventions for this rule." },
+        "conditional_key": { "type": "string", "description": "Key in conditional_keys. Required when action is conditional." },
+        "conditional_hold_days": { "type": "integer", "exclusiveMinimum": 0 },
+        "route_review": { "type": "boolean" },
+        "fallback_only": { "type": "boolean", "description": "Rule applies only when no more specific rule matches." },
+        "dose_percent_range": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 100 }, "minItems": 2, "maxItems": 2 },
+        "fasting": { "$ref": "#/$defs/fasting" },
+        "routine_fasting_after_cessation_days": { "type": ["integer", "null"] },
+        "routine_fasting_comparator": { "enum": [">", ">="] },
+        "required_tests": { "type": "array", "items": { "$ref": "#/$defs/lab" } },
+        "local_modification": { "type": "string", "description": "Where the practice deviates from the cited source." }
+      }
+    },
+    "combination": {
+      "type": "object",
+      "required": ["id", "brand_names", "other_aliases", "regex", "component_rule_ids", "requires_review"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "brand_names": { "$ref": "#/$defs/aliases" },
+        "other_aliases": { "$ref": "#/$defs/aliases" },
+        "regex": { "type": "string" },
+        "component_rule_ids": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "requires_review": { "type": "boolean" },
+        "instructions": { "type": "string" }
+      }
+    }
+  }
+}
