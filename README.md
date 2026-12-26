@@ -8,8 +8,15 @@ patient's medication list. The page builds a printable packet of instructions
 that is handed to the patient. The packet covers what to expect, a dated
 medicine plan (what to stop or change, and when), eating and drinking before
 anesthesia with clock times, bowel prep (only where it applies and is ordered),
-what to bring, a day-of checklist, after-surgery basics, and when to call or go
-to the ER.
+the clearances and tests staff select, new prescriptions for after surgery,
+pelvic floor (Kegel) exercises and catheter or stent removal when selected,
+what to bring, a day-of checklist, and when to call before surgery.
+
+The packet has no post-operative instructions and no emergency room section.
+It tells the patient that detailed instructions will be given at discharge.
+For robotic prostatectomy it says the post-operative instructions are in a
+separate document attached to the packet, and the builder reminds staff to
+print and attach it.
 
 This site is for staff only. Patients never use it; they get the printed packet.
 
@@ -20,6 +27,9 @@ This site is for staff only. Patients never use it; they get the printed packet.
 > the code with `TODO(physician-review)` (see below).
 
 ## Procedures included
+
+> **Pending:** this list is a placeholder. It will be replaced with the
+> practice's own procedure list.
 
 Only procedures done with sedation or general anesthesia are included.
 Procedures done under local anesthesia are left out on purpose.
@@ -39,10 +49,14 @@ Procedures done under local anesthesia are left out on purpose.
 
 1. Pick the procedure. If it can have a bowel prep, a checkbox appears to
    include or leave out those instructions.
-2. Fill in the patient's name (optional), surgery date, surgery start time,
-   arrival time, the patient's time zone, and where to go. Medication dates
-   and hour-based holds count back from the surgery start time in the
-   patient's time zone. Fasting clock times count back from arrival.
+2. Fill in the patient's name (optional), where to report (Mount Sinai South
+   Nassau or Peakpoint Central Nassau Surgery Center), surgery date, time to
+   report, time of procedure, and the patient's time zone. Either time can be
+   marked **TBD**; the packet then says the office will call with the time.
+   Medication dates and hour-based holds count back from the time of procedure
+   in the patient's time zone (with the time TBD, those holds are flagged).
+   Fasting clock times count back from the report time, or print as blank
+   lines when it is TBD.
 3. Paste the medication list, one medicine per line (brand or generic, with
    strength, route, and frequency where known, for example
    `Eliquis 5 mg tablet twice a day`). An RxCUI or NDC can be given instead:
@@ -84,9 +98,20 @@ Procedures done under local anesthesia are left out on purpose.
    stays off until the plan is finalized; any change to the list or the
    patient details un-finalizes it. **Download audit record** saves the
    decisions as JSON (no patient name) with the rules version and hash.
-6. Add any special instructions from the surgeon, check the clinic details, and
-   press **Print packet**. Only the packet prints.
-7. Press **Start next patient** to clear the patient fields and keep the clinic.
+6. Select the clearances and tests the patient needs (with an optional
+   complete-by date), whether preoperative Kegel exercises are indicated, and
+   whether a catheter or stent is expected, with where and when it will be
+   removed.
+7. Select any new medications for after surgery: an antibiotic, phenazopyridine
+   (Pyridium) 100 mg, tamsulosin (Flomax) 0.4 mg daily until stent removal,
+   and pain medications. Edit the name and directions as needed and type the
+   patient's pharmacy. The packet tells the patient the office will send the
+   prescriptions there to pick up before surgery. Printing stays off until each
+   selected medication has a name.
+8. Add any special instructions from the surgeon, check the clinic details
+   (the surgeon defaults to Michael A. Gorin, M.D.; office address and phones
+   are editable), and press **Print packet**. Only the packet prints.
+9. Press **Start next patient** to clear the patient fields and keep the clinic.
 
 The preview on the right shows exactly what will print. Anything left empty
 prints as a blank line to fill in by hand.
@@ -105,8 +130,9 @@ reviewing clinician.
 
 ## Privacy
 
-- Patient fields (name, dates, times, location, medication list and plan,
-  special instructions) are never saved. They are gone when the page is closed
+- Patient fields (name, facility, dates, times, clearances, catheter and stent,
+  prescriptions, pharmacy, medication list and plan, special instructions) are
+  never saved. They are gone when the page is closed
   or **Start next patient** is pressed.
 - **Medication text is sent to the U.S. National Library of Medicine's RxNav
   API** (`rxnav.nlm.nih.gov`) to identify medicines. Only the medication line
@@ -177,7 +203,7 @@ python3 -m http.server 8000
 
 The look follows the AugmentedMD style guide (`augmentedmd` repo,
 `.cursor/skills/augmentedmd-style-guide`). The one addition is a dark red used
-only for the "When to go to the ER" section.
+for errors and warnings in the builder.
 
 ## Medication module
 
@@ -324,10 +350,17 @@ prints in the packet footer.
 ## Clinic settings
 
 `assets/js/clinic-config.js` sets the defaults that prefill the clinic fields:
-clinic name, phone, after-hours phone, surgeon, location, fasting hours, the
-fever threshold, and the default time zone (`timeZone`, for example
+clinic name, surgeon (Michael A. Gorin, M.D.), office address, phone,
+after-hours phone, fasting hours, and the default time zone (`timeZone`, for example
 `"America/New_York"`; `""` uses the computer's zone). Leave a value as `""` to
-start the field empty. Never put patient information in this file.
+start the field empty. It also lists the facilities in the **Where to report**
+dropdown (`facilities`, each with an optional address that prints after the
+name). Never put patient information in this file.
+
+The selectable clearances, tests, removal places, and post-op medications
+(with their default directions) are in `shared` in `procedures.js`. Antibiotic
+choices are marked `TODO(antibiotics)` until the practice's instructions are
+added.
 
 Fasting defaults follow current ASA guidance for healthy adults: clear liquids
 until 2 hours before, a light meal (or milk) until 6 hours before, and fried or
@@ -354,7 +387,7 @@ the current rules. Node 20 or later; no packages to install.
 **Print packet** prints only the packet, in black on white. It includes the
 case details at the top, numbered sections, checkboxes for the day-of
 checklist, the dated medicine plan, and blank lines for anything not filled
-in. The emergency section is kept on one page.
+in.
 
 ## Accessibility
 

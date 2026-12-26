@@ -10,10 +10,18 @@
  */
 window.PREOP_CLINIC = {
   clinicName: "",        // e.g. "Downtown Urology"
+  surgeonName: "Michael A. Gorin, M.D.",
+  // TODO(office-details): fill in the office address and phone numbers.
+  officeAddress: "",     // e.g. "123 Main Street, Suite 100, Town, NY 11000"
   clinicPhone: "",       // e.g. "(555) 123-4567"
   afterHoursPhone: "",   // after-hours / on-call line; falls back to clinicPhone
-  surgeonName: "",       // e.g. "Dr. Jane Smith"
-  location: "",          // e.g. "Main Hospital, 2nd floor surgery check-in"
+
+  // Where patients report. Staff choose one of these; there is no free text.
+  // `address` prints under the name when set.
+  facilities: [
+    { id: "msn", name: "Mount Sinai South Nassau", address: "" },
+    { id: "peakpoint", name: "Peakpoint Central Nassau Surgery Center", address: "" }
+  ],
 
   fasting: {
     // Current ASA guidance for healthy adults having elective procedures.
@@ -31,14 +39,8 @@ window.PREOP_CLINIC = {
     countFrom: "arrival"
   },
 
-  // Temperature at which patients should call. Shown in "When to call".
-  // TODO(physician-review): confirm fever threshold (101°F / 38.3°C is used
-  // here; some practices use 100.4°F / 38°C).
-  feverF: 101,
-  feverC: 38.3,
-
   // IANA time zone used for medication dates and times, e.g.
   // "America/New_York". Leave "" to use this computer's time zone. Staff can
   // change it per patient.
-  timeZone: ""
+  timeZone: "America/New_York"
 };

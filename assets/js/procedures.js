@@ -8,11 +8,14 @@
  *   - Text is plain text. Do not put HTML in strings.
  *   - These tokens are filled in from the builder form (or clinic-config.js):
  *       {clinicName} {clinicPhone} {afterHoursPhone} {surgeonName}
- *       {arrivalTime} {fever} {clearHours} {lightHours} {heavyHours}
+ *       {officeAddress} {arrivalTime} {clearHours} {lightHours} {heavyHours}
  *     {blank} prints a fill-in line.
  *   - `shared` holds sections used by every procedure. Each procedure adds to
  *     them (see the field notes on the first procedure).
  *   - Only procedures done under sedation or anesthesia belong here.
+ *   - Post-operative instructions are not part of this packet. Patients get
+ *     them at discharge (or, for prostatectomy, in a separate document staff
+ *     attach), so procedures have no after-surgery content.
  *   - Search for "TODO(physician-review)" to find items that need a
  *     physician to confirm before this is used with patients.
  *
@@ -31,7 +34,6 @@ window.PREOP_DATA = {
   shared: {
     // "What to expect > In the weeks before"
     before: [
-      "You may need tests before surgery, like blood tests, a urine test, or an EKG (a heart test). Some people also need a visit with their primary care doctor or heart doctor.",
       "Your medicine plan is in the Medicines section of this packet. If anything is unclear, call {clinicPhone}.",
       "If you smoke or vape, try to stop now. Even a few days without smoking helps your body heal.",
       "Plan for an adult to drive you home and stay with you for the first 24 hours.",
@@ -124,13 +126,6 @@ window.PREOP_DATA = {
       "An adult will drive me home. (I cannot drive, or take a taxi, rideshare, or bus alone.)"
     ],
 
-    afterAnesthesia: [
-      "For 24 hours after anesthesia or sedation, do not drive, drink alcohol, use machines or power tools, or sign important papers.",
-      "Start with liquids and light foods. Go back to your normal diet as you feel able.",
-      "Get up and walk several times a day. This helps prevent blood clots and lung problems.",
-      "Take pain medicine as directed. Opioid pain medicine can cause constipation, so use a stool softener if your team recommends one. Do not drive while taking opioid pain medicine.",
-      "You will get discharge instructions before you go home. Those instructions are made just for you. Follow them."
-    ],
 
     callBefore: [
       "You get a fever, cold, flu, cough, or COVID",
@@ -140,22 +135,86 @@ window.PREOP_DATA = {
       "You need to cancel or change your surgery"
     ],
 
-    callAfter: [
-      "A fever of {fever} or higher, or shaking chills",
-      "Pain that does not get better with your pain medicine",
-      "Nausea or throwing up that will not stop, or you cannot keep liquids down",
-      "Your urine is dark red or has clots, and it does not get lighter after you drink more fluids",
-      "Redness, swelling, pus, or bleeding from a cut (incision)",
-      "Pain or swelling in one leg"
+    // Shown when the procedure or report time is marked TBD.
+    timeTbd: "To be determined. Our office will call you with your time.",
+
+    // Clearances and tests staff can select. `label` is shown in the builder;
+    // `text` prints in the packet.
+    clearances: [
+      { id: "medical", label: "Medical clearance (primary care)", text: "Medical clearance from your primary care doctor" },
+      { id: "cardiac", label: "Cardiology clearance", text: "Clearance from your cardiologist (heart doctor)" },
+      { id: "pulmonary", label: "Pulmonary clearance", text: "Clearance from your pulmonologist (lung doctor)" }
+    ],
+    tests: [
+      { id: "cbc", label: "CBC", text: "Complete blood count (CBC), a blood test" },
+      { id: "bmp", label: "Basic metabolic panel (BMP)", text: "Basic metabolic panel (BMP), a blood test" },
+      { id: "coags", label: "PT/INR and PTT", text: "Blood clotting tests (PT/INR and PTT)" },
+      { id: "typescreen", label: "Type and screen", text: "Type and screen (a blood test for your blood type)" },
+      { id: "ua", label: "Urinalysis", text: "Urinalysis (a urine test)" },
+      { id: "ucx", label: "Urine culture", text: "Urine culture (a urine test for infection)" },
+      { id: "ekg", label: "EKG", text: "EKG (electrocardiogram, a heart test)" },
+      { id: "cxr", label: "Chest X-ray", text: "Chest X-ray" }
+    ],
+    clearanceText: {
+      intro: "You need the following before your surgery. Please schedule them as soon as possible.",
+      due: "They must be done by {due}.",
+      results: [
+        "Ask each doctor and lab to send the results to our office. Call {clinicPhone} if you need a lab order or have questions.",
+        "Your surgery may need to be moved if these are not done in time."
+      ]
+    },
+
+    // TODO(physician-review): confirm the pre-op pelvic floor (Kegel) exercise instructions.
+    kegel: {
+      intro: "Your surgeon recommends pelvic floor (Kegel) exercises before surgery. Strong pelvic floor muscles can help you regain bladder control sooner after surgery. Start now and do them every day until your surgery.",
+      steps: [
+        "Find the right muscles. They are the muscles you use to stop the flow of urine or to hold in gas. You can try stopping your urine midstream once to learn the feeling, but do not do the exercises while you pee.",
+        "Squeeze these muscles and hold for 3 seconds, then relax for 3 seconds. Over the next few weeks, work up to holding for 10 seconds and relaxing for 10 seconds.",
+        "Do 10 squeezes in a row. That is 1 set. Do 3 sets every day: 1 lying down, 1 sitting, and 1 standing.",
+        "Breathe normally. Do not tighten your belly, thighs, or buttocks, and do not hold your breath.",
+        "Your care team will tell you when to start the exercises again after surgery."
+      ]
+    },
+
+    // Catheter and stent removal. {detail} is the place and time chosen in
+    // the builder ("at our office, 7 days after surgery"); {when} is ", " plus
+    // the time, or empty.
+    tubes: {
+      catheter: "You are expected to go home with a urinary catheter (a soft tube that drains urine from your bladder into a bag).",
+      stent: "You are expected to have a ureteral stent after surgery. A stent is a thin, soft tube that runs from your kidney to your bladder to help urine drain. You cannot see it. It is temporary and must be removed.",
+      stentWarning: "Do not miss your stent removal. A stent left in too long can cause infection, blockage, or kidney damage.",
+      removal: "It will be removed {detail}.",
+      removalDate: "Our office will tell you the date.",
+      removalHome: "You will remove it at home by gently pulling the string{when}. Your care team will show you how.",
+      removalUnknown: "Our office will tell you where and when it will be removed."
+    },
+    removalPlaces: [
+      { id: "office", label: "Our office", text: "at our office" },
+      { id: "home", label: "At home (stent on a string)", text: "", stentOnly: true },
+      { id: "other", label: "Other (type below)", text: "" }
     ],
 
-    er: [
-      "Chest pain or trouble breathing",
-      "Fainting, or feeling like you will faint",
-      "Fever with confusion, a very fast heartbeat, or feeling very sick (signs of a serious infection)",
-      "Bleeding that will not stop",
-      "You cannot pee at all, your lower belly feels full or painful, and you cannot reach your care team"
-    ]
+    // New prescriptions for after surgery. `directions` is the default text
+    // staff can edit; `purpose` prints after the name.
+    // TODO(physician-review): confirm the purposes and default directions.
+    // TODO(antibiotics): add the practice's antibiotic choices and directions.
+    postopMeds: [
+      { id: "antibiotic", label: "Antibiotic", name: "", namePlaceholder: "Antibiotic name and strength", purpose: "an antibiotic to prevent infection", directions: "" },
+      { id: "pyridium", label: "Phenazopyridine (Pyridium) 100 mg", name: "Phenazopyridine (Pyridium) 100 mg", purpose: "for burning or discomfort when you pee. It turns your urine orange. This is harmless", directions: "" },
+      { id: "flomax", label: "Tamsulosin (Flomax) 0.4 mg daily", name: "Tamsulosin (Flomax) 0.4 mg", purpose: "to ease stent discomfort", directions: "Take 1 capsule every day until your stent is removed." },
+      { id: "pain", label: "Pain medication", name: "", namePlaceholder: "Pain medication name and strength", purpose: "for pain", directions: "" },
+      { id: "pain2", label: "Second pain medication", name: "", namePlaceholder: "Pain medication name and strength", purpose: "for pain", directions: "" }
+    ],
+    painOptions: ["Acetaminophen (Tylenol)", "Ibuprofen (Advil, Motrin)", "Oxycodone", "Oxycodone and acetaminophen (Percocet)", "Tramadol"],
+    postopMedText: {
+      intro: "Our office will send prescriptions for these new medicines to your pharmacy. Pick them up before your surgery so you have them when you get home.",
+      pharmacy: "Your pharmacy:",
+      defaultDirections: "Take as directed on the prescription label."
+    },
+
+    // Post-operative instructions are not printed in this packet.
+    discharge: "Detailed instructions for after your procedure will be given to you when you are discharged.",
+    dischargeAttached: "Your instructions for after this surgery are in the separate document attached to this packet. Please read them before your surgery and keep them with this packet."
   },
 
   procedures: [
@@ -168,7 +227,8 @@ window.PREOP_DATA = {
       //   facts: the four "at a glance" boxes
       //   before, day: added to the shared "What to expect" lists
       //   bowelPrep: null, or { intro, steps } (staff can leave it out)
-      //   bring, dayOf, after, callAfter, er: added to the shared lists
+      //   bring, dayOf: added to the shared lists
+      //   postopAttachment: true when staff attach a separate post-op document
       slug: "cystoscopy-or",
       category: "bladder",
       name: "Cystoscopy in the operating room",
@@ -187,19 +247,10 @@ window.PREOP_DATA = {
         "No cuts are made on your skin. The camera goes in through the urethra.",
         "After the procedure, you will rest in the recovery area until you are awake and can drink.",
         "You may need to pee before you go home.",
-        "If a stent was placed, you will be told how and when it will be removed."
       ],
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "Burning when you pee, needing to pee often, and pink urine are common for 1 to 3 days.",
-        "If you had a biopsy, you may see blood in your urine for several days.",
-        "Drink plenty of fluids, unless told otherwise.",
-        "If a stent was placed, see the stent information your team gives you. Stents can cause discomfort and blood in the urine until they are removed."
-      ],
-      callAfter: ["You cannot pee, or only a little comes out"],
-      er: []
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -220,29 +271,13 @@ window.PREOP_DATA = {
         "You may need a urine test before surgery to check for infection. If you are given antibiotics, take every dose."
       ],
       day: [
-        // TODO(physician-review): confirm catheter duration wording after TURBT.
-        "You may wake up with a catheter (a soft tube in your bladder to drain urine). It may stay in for a few hours or a few days.",
         // TODO(physician-review): confirm single post-op intravesical instillation (e.g., gemcitabine or mitomycin) wording and dwell time (~1 hour).
         "Your surgeon may put a medicine into your bladder right after surgery to lower the chance that the tumor comes back. It stays in for about 1 hour, then it is drained.",
         "Your team will tell you when and how you will get your lab results, usually at a follow-up visit."
       ],
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "Blood in your urine is common. It may come and go for up to 2 to 3 weeks. Drink plenty of fluids to keep your urine light pink or clear.",
-        "Bleeding can start again about 1 to 2 weeks after surgery as the inside of the bladder heals. If this happens, rest and drink more fluids. Call if it does not clear up or you see clots.",
-        "Burning and needing to pee often are common.",
-        // TODO(physician-review): confirm lifting limit and duration after TURBT.
-        "Do not lift more than 10 pounds or do hard exercise for 2 weeks.",
-        "Do not strain when you have a bowel movement. Use a stool softener if needed.",
-        "If you go home with a catheter, you will be taught how to care for it."
-      ],
-      callAfter: [
-        "Your catheter stops draining urine",
-        "You cannot pee after your catheter is removed"
-      ],
-      er: []
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -263,28 +298,12 @@ window.PREOP_DATA = {
         "You may need a urine test before surgery to check for infection. If you are given antibiotics, take every dose."
       ],
       day: [
-        // TODO(physician-review): confirm typical catheter duration after TURP/HoLEP.
-        "You will wake up with a catheter (a soft tube in your bladder to drain urine). It usually stays in for 1 to 2 days. Some people go home with it.",
-        "Your bladder may be rinsed with fluid through the catheter for a while after surgery. This helps keep blood clots from forming.",
+        "Your bladder may be rinsed with fluid for a while after surgery. This helps keep blood clots from forming.",
         "The tissue that is removed is sent to a lab to be checked."
       ],
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "Blood in your urine may come and go for several weeks. A little more bleeding can happen about 2 to 3 weeks after surgery as the area heals. If this happens, drink more fluids and rest.",
-        "Burning, a sudden need to pee, and needing to pee often are common for several weeks.",
-        "Some leaking of urine is common at first. It usually gets better over weeks to months. Pelvic floor (Kegel) exercises can help.",
-        "Most men have \"dry\" orgasms after this surgery. Semen goes into the bladder instead of out of the penis. This is not harmful. Erections are usually not affected.",
-        // TODO(physician-review): confirm activity, lifting, and sexual activity restrictions and duration after TURP/HoLEP.
-        "Do not lift more than 10 pounds, do hard exercise, or have sex for about 2 to 4 weeks, or until your surgeon says it is OK.",
-        "Do not strain when you have a bowel movement. Use a stool softener if needed."
-      ],
-      callAfter: [
-        "Your catheter stops draining urine",
-        "You cannot pee after your catheter is removed"
-      ],
-      er: []
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -325,23 +344,7 @@ window.PREOP_DATA = {
         ]
       },
       bring: [],
-      dayOf: [],
-      after: [
-        "Blood in your urine and stool is common for a few days.",
-        // TODO(physician-review): confirm expected duration of hematospermia wording.
-        "Blood in your semen is common and can last several weeks. It is not harmful.",
-        "Mild soreness is common. Acetaminophen (Tylenol) is OK.",
-        "Drink plenty of fluids.",
-        // TODO(physician-review): confirm activity restrictions after prostate biopsy.
-        "Avoid hard exercise, heavy lifting, and bike riding for 2 to 3 days."
-      ],
-      callAfter: [
-        "You cannot pee, or only a little comes out",
-        "Heavy bleeding from the rectum, or many blood clots in your urine"
-      ],
-      er: [
-        "A fever of {fever} or higher, shaking chills, or feeling very sick after your biopsy. Go to the emergency room right away and tell them you had a prostate biopsy. This can be a sign of a serious infection."
-      ]
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -359,14 +362,9 @@ window.PREOP_DATA = {
         home: "Usually after 1 night"
       },
       before: [
-        // TODO(physician-review): confirm whether pre-op pelvic floor muscle training is recommended.
-        "Start pelvic floor (Kegel) exercises now if your team recommends it. This may help with bladder control after surgery.",
-        "Plan for help at home for the first week. You will go home with a catheter.",
-        "Buy a stool softener and some pads or protective underwear for after your catheter comes out."
+        "Plan for help at home for the first week after surgery."
       ],
       day: [
-        // TODO(physician-review): confirm typical catheter duration after prostatectomy.
-        "You will wake up with a catheter (a soft tube in your bladder to drain urine). It usually stays in for about 7 to 10 days and is removed at a clinic visit.",
         // TODO(physician-review): confirm drain usage.
         "You may have a small drain (tube) near one of the cuts. It is usually removed before you go home.",
         "Your shoulders may hurt from the gas used to fill your belly during surgery. This goes away in a few days.",
@@ -381,29 +379,9 @@ window.PREOP_DATA = {
           "If your surgeon does not order a bowel prep, you do not need to do anything."
         ]
       },
-      bring: ["Loose pants or shorts with an elastic waist, to fit over your catheter bag"],
-      dayOf: [],
-      after: [
-        "Walk several times a day, starting the day of surgery. This helps prevent blood clots and helps your bowels start working.",
-        "Catheter care: keep the bag below your bladder. Clean around the catheter where it enters your body with soap and water every day. You may use a small leg bag in the day and a larger bag at night.",
-        "Pink urine, and some leaking around the catheter, are common, especially when you have a bowel movement.",
-        "After the catheter comes out, leaking urine is expected. Most men slowly regain control over weeks to months. Kegel exercises help. Bring a pad to the visit when your catheter is removed.",
-        "Erections can take months to a year or more to recover. Your team will talk with you about ways to help.",
-        // TODO(physician-review): confirm lifting/activity restriction and duration after prostatectomy.
-        "Do not lift more than 10 pounds or do hard exercise for about 4 to 6 weeks.",
-        // TODO(physician-review): confirm driving restriction while catheter in place.
-        "Do not drive while you have the catheter or while taking opioid pain medicine.",
-        // TODO(physician-review): confirm rectal precautions (no enemas/suppositories) and duration.
-        "Do not put anything in your rectum (no enemas or suppositories) until your surgeon says it is OK.",
-        // TODO(physician-review): confirm showering/bathing timing for incisions.
-        "You may shower. Do not soak in a bathtub, hot tub, or pool until your surgeon says it is OK."
-      ],
-      callAfter: [
-        "Your catheter stops draining urine",
-        "Your catheter falls out. Do not try to put it back in. Call right away.",
-        "No bowel movement for 3 days, or your belly is swollen and you cannot pass gas"
-      ],
-      er: []
+      bring: ["Loose pants or shorts with an elastic waist"],
+      postopAttachment: true,
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -423,29 +401,12 @@ window.PREOP_DATA = {
         "You may need a urine test before surgery to check for infection. If you are given antibiotics, take every dose."
       ],
       day: [
-        "A stent is a soft, thin plastic tube that runs from your kidney to your bladder. You cannot see it. Some stents have a string that comes out where you pee. The string lets the stent be pulled out at home or in the office.",
         "Stone pieces may be sent to a lab to find out what they are made of. This helps prevent future stones.",
         "Sometimes the ureter is too narrow to reach the stone. If so, a stent is placed to let it widen, and the stone is treated in a second surgery a few weeks later."
       ],
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "A stent often causes needing to pee often, a sudden need to pee, burning, blood in the urine, and pain in your side or back when you pee. This is normal. It goes away after the stent comes out.",
-        // TODO(physician-review): confirm stent symptom medications commonly prescribed (e.g., tamsulosin, anticholinergics, phenazopyridine).
-        "Your doctor may prescribe medicine to ease stent discomfort.",
-        "Drink plenty of water to help keep your urine light in color.",
-        "Your stent must be removed or changed. If it stays in too long, it can get blocked, cause infection, or harm your kidney. Know when it will come out. My stent removal date: {blank}",
-        "If your stent has a string, do not pull on it until you are told to. Be careful not to catch it when you wipe.",
-        "Most people can go back to light activity in 1 to 2 days, as they feel able."
-      ],
-      callAfter: [
-        "A fever while you have a stent. Call right away. This can be serious.",
-        "Your stent comes out early, or its string falls off"
-      ],
-      er: [
-        "Fever and shaking chills while you have a stent, and you cannot reach your care team right away"
-      ]
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -475,20 +436,7 @@ window.PREOP_DATA = {
       ],
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "Pain in your back or side is common for 1 to 2 weeks.",
-        "Blood in your urine may come and go for a few weeks.",
-        "If you go home with a tube in your back, you will learn how to care for it and empty the bag. Do not let it get pulled. Ask when you can shower.",
-        "After a back tube is removed, some urine may leak from the site for 1 to 2 days. Cover it with a dry bandage.",
-        // TODO(physician-review): confirm lifting/activity restriction and duration after PCNL.
-        "Do not lift more than 10 pounds or do hard exercise for 2 weeks."
-      ],
-      callAfter: [
-        "Your back tube falls out, stops draining, or leaks a lot",
-        "Heavy bleeding from the tube site"
-      ],
-      er: []
+      dayOf: []
     },
 
     // ------------------------------------------------------------------
@@ -516,25 +464,7 @@ window.PREOP_DATA = {
       // TODO(physician-review): bowel prep intentionally omitted (not routinely used). Add one here if your practice uses it.
       bowelPrep: null,
       bring: [],
-      dayOf: [],
-      after: [
-        "Walk several times a day.",
-        "Pain at the cuts and in your shoulders is common. Feeling tired is common for several weeks.",
-        // TODO(physician-review): confirm lifting/activity restriction and duration after nephrectomy.
-        "Do not lift more than 10 pounds or do hard exercise for about 4 to 6 weeks.",
-        // TODO(physician-review): confirm post-op NSAID avoidance after nephrectomy/partial nephrectomy.
-        "Do not take ibuprofen, naproxen, or other NSAID pain relievers after surgery unless your surgeon says they are OK. They can harm the kidneys.",
-        // TODO(physician-review): confirm delayed hematuria warning after partial nephrectomy (pseudoaneurysm/AV fistula).
-        "After a partial nephrectomy, blood in your urine after you go home is not normal. Call right away. It can be a sign of bleeding from the kidney, which can happen days to weeks after surgery.",
-        "Your team will check how your kidneys are working with blood tests at follow-up visits."
-      ],
-      callAfter: [
-        "Any blood in your urine after a partial nephrectomy",
-        "Your belly is swollen and you cannot pass gas, or you keep throwing up"
-      ],
-      er: [
-        "Heavy blood in your urine with dizziness or fainting"
-      ]
+      dayOf: []
     }
   ]
 };

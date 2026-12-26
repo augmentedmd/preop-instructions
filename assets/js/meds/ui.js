@@ -201,8 +201,9 @@ function warnings() {
   const out = [];
   const s = surgery();
   if (state.instructions) for (const f of state.instructions.staffFlags) out.push(f.name + ": " + f.text);
-  if (state.instructions && state.instructions.fasting && !s.time) out.push("GLP-1 fasting times need the surgery start time.");
-  if (state.evaluations.some(({ ev }) => ev.components.some((c) => c.resolution.spec.type === "hours")) && !s.time) out.push("Hour-based holds need the surgery start time to print a clock time.");
+  const tbd = $("f-start-tbd") && $("f-start-tbd").checked ? " It is marked TBD." : "";
+  if (state.instructions && state.instructions.fasting && !s.time) out.push("GLP-1 fasting times need the surgery start time." + tbd);
+  if (state.evaluations.some(({ ev }) => ev.components.some((c) => c.resolution.spec.type === "hours")) && !s.time) out.push("Hour-based holds need the surgery start time to print a clock time." + tbd);
   return Array.from(new Set(out));
 }
 

@@ -7,7 +7,11 @@
   var MAX_LEN = 160;
   var STORAGE_KEY = "preop-builder-clinic";
   // Only clinic-level fields are ever saved. Patient fields stay in the page.
-  var CLINIC_FIELDS = ["clinic", "surgeon", "phone", "afterhours", "location", "clear", "food", "tz"];
+  var CLINIC_FIELDS = ["clinic", "surgeon", "address", "phone", "afterhours", "clear", "food", "tz"];
+  // Patient-specific fields cleared by "Start next patient".
+  var PATIENT_FIELDS = ["f-procedure", "f-patient", "f-facility", "f-date", "f-arrive", "f-start", "f-notes", "f-medlist", "f-reviewer",
+    "f-clearance-other", "f-test-other", "f-clearance-due", "f-catheter-when", "f-catheter-other", "f-stent-when", "f-stent-other", "f-pharmacy"];
+  var TUBES = ["catheter", "stent"];
 
   function $(id) { return document.getElementById(id); }
 
@@ -125,10 +129,10 @@
         return document.createTextNode("your surgeon's office");
       case "surgeonName":
         return s.surgeonName ? el("span", { className: "fill", text: s.surgeonName }) : document.createTextNode("your surgeon");
+      case "officeAddress":
+        return s.officeAddress ? el("span", { className: "fill", text: s.officeAddress }) : document.createTextNode("your surgeon's office");
       case "arrivalTime":
         return valueOrBlank(s.arrivalTime, "arrival time, blank to fill in");
-      case "fever":
-        return document.createTextNode(s.feverF + "\u00B0F (" + s.feverC + "\u00B0C)");
       case "clearHours":
         return document.createTextNode(String(s.fasting.clear));
       case "lightHours":
@@ -169,6 +173,45 @@
     return input ? clean(input.value, max) : "";
   }
 
+  // Multi-line text (like an address) printed on one line.
+  function linesValue(id, max) {
+    var input = $(id);
+    if (!input) return "";
+    return String(input.value || "").split(/\r?\n/).map(function (l) { return clean(l, max); }).filter(Boolean).join(", ").slice(0, max || MAX_LEN);
+  }
+
+  function checked(id) {
+    var input = $(id);
+    return !!(input && input.checked);
+  }
+
+  function facility() {
+    var id = $("f-facility").value;
+    return (CLINIC.facilities || []).filter(function (f) { return f.id === id; })[0] || null;
+  }
+
+  function readTube(kind) {
+    if (!checked("f-" + kind)) return null;
+    var place = DATA.shared.removalPlaces.filter(function (r) { return r.id === $("f-" + kind + "-where").value; })[0];
+    return {
+      place: place ? place.id : "",
+      other: fieldValue("f-" + kind + "-other", 120),
+      when: fieldValue("f-" + kind + "-when", 80)
+    };
+  }
+
+  function readPostop() {
+    return DATA.shared.postopMeds.filter(function (m) { return checked("rx-" + m.id); }).map(function (m) {
+      return {
+        id: m.id,
+        label: m.label,
+        name: fieldValue("rx-" + m.id + "-name", 120),
+        purpose: m.purpose,
+        directions: fieldValue("rx-" + m.id + "-directions", 240)
+      };
+    });
+  }
+
   function readForm() {
     var f = CLINIC.fasting || {};
     var clear = hours(f.clearLiquidsHours, ASA_MIN.clear, ASA_MIN.clear);
@@ -177,8 +220,17 @@
     clear = hours(fieldValue("f-clear"), ASA_MIN.clear, clear);
     light = hours(fieldValue("f-food"), ASA_MIN.light, light);
 
-    var arrive = $("f-arrive").value;
-    var arrivalMinutes = parseTime(arrive);
+    var arriveTbd = checked("f-arrive-tbd");
+    var startTbd = checked("f-start-tbd");
+    var arrivalMinutes = arriveTbd ? null : parseTime($("f-arrive").value);
+    var startMinutes = startTbd ? null : parseTime($("f-start").value);
+    var fac = facility();
+    var clearances = DATA.shared.clearances.filter(function (c) { return checked("cl-" + c.id); }).map(function (c) { return c.text; });
+    var other = fieldValue("f-clearance-other", 120);
+    if (other) clearances.push(other);
+    var tests = DATA.shared.tests.filter(function (t) { return checked("ts-" + t.id); }).map(function (t) { return t.text; });
+    other = fieldValue("f-test-other", 120);
+    if (other) tests.push(other);
 
     return {
       slug: $("f-procedure").value,
@@ -186,14 +238,24 @@
       surgeryDate: longDate($("f-date").value),
       arrivalTime: arrivalMinutes === null ? "" : clock(arrivalMinutes),
       arrivalMinutes: arrivalMinutes,
-      location: fieldValue("f-location"),
+      arriveTbd: arriveTbd,
+      startTime: startMinutes === null ? "" : clock(startMinutes),
+      startTbd: startTbd,
+      facility: fac ? fac.name + (fac.address ? ", " + fac.address : "") : "",
       clinicName: fieldValue("f-clinic"),
       surgeonName: fieldValue("f-surgeon"),
+      officeAddress: linesValue("f-address", 240),
       clinicPhone: fieldValue("f-phone", 40),
       afterHoursPhone: fieldValue("f-afterhours", 40),
       fasting: { clear: clear, light: light, heavy: Math.max(heavy, light), countFrom: f.countFrom || "arrival" },
-      feverF: CLINIC.feverF || 101,
-      feverC: CLINIC.feverC || 38.3,
+      clearances: clearances,
+      tests: tests,
+      clearanceDue: longDate($("f-clearance-due").value),
+      kegel: checked("f-kegel"),
+      catheter: readTube("catheter"),
+      stent: readTube("stent"),
+      postopMeds: readPostop(),
+      pharmacy: fieldValue("f-pharmacy"),
       medState: window.PreopMeds ? window.PreopMeds.state() : null,
       bowelPrep: $("f-bowel").checked,
       notes: String($("f-notes").value || "").slice(0, 2000).trim()
@@ -208,21 +270,84 @@
   }
 
   function renderDetails(s) {
+    var tbd = DATA.shared.timeTbd;
     var rows = [
       ["Patient", s.patientName],
       ["Surgeon", s.surgeonName],
       ["Date", s.surgeryDate],
-      ["Arrival time", s.arrivalTime],
-      ["Where to go", s.location],
+      ["Where to report", s.facility, "wide"],
+      ["Time to report", s.arriveTbd ? tbd : s.arrivalTime],
+      ["Time of procedure", s.startTbd ? tbd : s.startTime],
       ["Office phone", s.clinicPhone],
-      ["After-hours phone", s.afterHoursPhone || s.clinicPhone]
+      ["After-hours phone", s.afterHoursPhone || s.clinicPhone],
+      ["Office address", s.officeAddress, "wide"]
     ];
     return el("dl", { className: "pk-details" }, rows.map(function (r) {
-      return el("div", { className: r[0] === "Where to go" ? "wide" : "" }, [
+      return el("div", { className: r[2] || "" }, [
         el("dt", { text: r[0] }),
         el("dd", {}, [valueOrBlank(r[1], r[0] + ", blank to fill in")])
       ]);
     }));
+  }
+
+  function renderClearances(s) {
+    var t = DATA.shared.clearanceText;
+    var out = [para(t.intro, s)];
+    if (s.clearances.length) {
+      out.push(el("h4", { text: "Clearances" }));
+      out.push(checklist(s.clearances, s));
+    }
+    if (s.tests.length) {
+      out.push(el("h4", { text: "Tests" }));
+      out.push(checklist(s.tests, s));
+    }
+    if (s.clearanceDue) out.push(el("p", {}, [el("strong", { text: t.due.replace("{due}", s.clearanceDue) })]));
+    out.push(list(t.results, s));
+    return out;
+  }
+
+  function renderPostopMeds(s) {
+    var t = DATA.shared.postopMedText;
+    var out = [para(t.intro, s), el("p", { className: "pk-pharmacy" }, [el("strong", { text: t.pharmacy + " " }), valueOrBlank(s.pharmacy, "pharmacy, blank to fill in")])];
+    out.push(el("ul", { className: "rx-list" }, s.postopMeds.map(function (m) {
+      return el("li", {}, [
+        el("strong", {}, [valueOrBlank(m.name, m.label + " name, blank to fill in")]),
+        el("span", { text: ": " + m.purpose + "." }),
+        el("br"),
+        el("span", { text: m.directions || t.defaultDirections })
+      ]);
+    })));
+    return out;
+  }
+
+  function placeText(tube) {
+    if (tube.place === "office") return "at our office";
+    if (tube.place === "other" && tube.other) return /^(at|in|by|during|with|on)\b/i.test(tube.other) ? tube.other : "at " + tube.other;
+    return "";
+  }
+
+  function tubeRemoval(tube) {
+    var t = DATA.shared.tubes;
+    var when = tube.when ? ", " + tube.when : "";
+    if (tube.place === "home") return t.removalHome.replace("{when}", when);
+    var detail = [placeText(tube), tube.when].filter(Boolean).join(", ");
+    if (!detail) return t.removalUnknown;
+    return t.removal.replace("{detail}", detail) + (tube.when ? "" : " " + t.removalDate);
+  }
+
+  function renderTubes(s) {
+    var t = DATA.shared.tubes;
+    var out = [];
+    if (s.catheter) {
+      out.push(el("h4", { text: "Urinary catheter" }));
+      out.push(el("p", { text: t.catheter + " " + tubeRemoval(s.catheter) }));
+    }
+    if (s.stent) {
+      out.push(el("h4", { text: "Ureteral stent" }));
+      out.push(el("p", { text: t.stent + " " + tubeRemoval(s.stent) }));
+      out.push(el("p", {}, [el("strong", { text: t.stentWarning })]));
+    }
+    return out;
   }
 
   function renderFacts(p) {
@@ -392,10 +517,22 @@
       el("h4", { text: "On the day of your procedure" }),
       list(shared.day.concat(p.day || []), s)
     ]]);
+    if (s.clearances.length || s.tests.length) {
+      sections.push(["clearances", "Clearances and tests before surgery", renderClearances(s)]);
+    }
     sections.push(["medicines", "Medicines", renderMeds(s)]);
+    if (s.postopMeds.length) {
+      sections.push(["new-meds", "New medicines for after surgery", renderPostopMeds(s)]);
+    }
     sections.push(["fasting", "Eating and drinking", renderFasting(s)]);
     if (p.bowelPrep && s.bowelPrep) {
       sections.push(["bowel-prep", "Bowel prep", [para(p.bowelPrep.intro, s), list(p.bowelPrep.steps, s)]]);
+    }
+    if (s.kegel) {
+      sections.push(["kegel", "Pelvic floor (Kegel) exercises", [para(shared.kegel.intro, s), list(shared.kegel.steps, s)]]);
+    }
+    if (s.catheter || s.stent) {
+      sections.push(["tubes", s.catheter && s.stent ? "Catheter and stent" : s.catheter ? "Catheter" : "Stent", renderTubes(s)]);
     }
     sections.push(["bring", "What to bring", [checklist(shared.bring.concat(p.bring || []), s)]]);
     sections.push(["checklist", "Day-of checklist", [
@@ -403,21 +540,13 @@
       checklist((p.dayOf || []).concat(shared.dayOf), s)
     ]]);
     sections.push(["after", "After your procedure", [
-      list(p.after, s),
-      el("h4", { text: "After anesthesia or sedation" }),
-      list(shared.afterAnesthesia, s)
+      el("p", {}, [el("strong", { text: p.postopAttachment ? shared.dischargeAttached : shared.discharge })])
     ]]);
     sections.push(["call", "When to call", [
       el("p", {}, [el("strong", {}, [rich("Office: {clinicPhone}. Nights and weekends: {afterHoursPhone}.", s)])]),
       el("h4", { text: "Before your procedure, call if:" }),
-      list(shared.callBefore, s),
-      el("h4", { text: "After your procedure, call if you have:" }),
-      list((p.callAfter || []).concat(shared.callAfter), s)
+      list(shared.callBefore, s)
     ]]);
-    sections.push(["emergency", "When to go to the ER", [
-      el("p", { className: "call-911", text: "Call 911 or go to the nearest emergency room if you have:" }),
-      list((p.er || []).concat(shared.er), s)
-    ], "alert"]);
 
     sections.forEach(function (sec, i) {
       root.appendChild(section("pk-" + sec[0], sec[1], i + 1, sec[2], sec[3]));
@@ -425,7 +554,7 @@
 
     var today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     root.appendChild(el("footer", { className: "pk-foot" }, [
-      el("p", { text: "Prepared " + today + (s.clinicName ? " by " + s.clinicName : "") + ". General information only; your care team's instructions take precedence. In an emergency, call 911." +
+      el("p", { text: "Prepared " + today + (s.clinicName ? " by " + s.clinicName : "") + ". General information only; your care team's instructions take precedence." +
         (DATA.lastReviewed ? " Content last reviewed " + DATA.lastReviewed + "." : "") }),
       medFooter(s)
     ]));
@@ -447,9 +576,86 @@
   }
 
   function resetPatient() {
-    ["f-procedure", "f-patient", "f-date", "f-arrive", "f-start", "f-notes", "f-medlist", "f-reviewer"].forEach(function (id) { $(id).value = ""; });
+    PATIENT_FIELDS.forEach(function (id) { $(id).value = ""; });
+    Array.prototype.forEach.call($("builder").querySelectorAll("[data-patient-check]"), function (box) { box.checked = false; });
+    ["f-arrive", "f-start"].forEach(function (id) { $(id).disabled = false; });
+    TUBES.forEach(function (kind) { $("f-" + kind + "-where").value = "office"; });
+    DATA.shared.postopMeds.forEach(function (m) {
+      $("rx-" + m.id + "-name").value = m.name;
+      $("rx-" + m.id + "-directions").value = m.directions;
+    });
     $("f-bowel").checked = true;
+    syncVisibility();
     if (window.PreopMeds) window.PreopMeds.reset();
+  }
+
+  function checkbox(id, label) {
+    return el("label", { className: "check" }, [el("input", { type: "checkbox", id: id, "data-patient-check": "" }), el("span", { text: label })]);
+  }
+
+  function textField(id, label, attrs) {
+    var a = { id: id, type: "text", maxlength: "240", autocomplete: "off" };
+    Object.keys(attrs || {}).forEach(function (k) { a[k] = attrs[k]; });
+    return el("div", { className: "field" }, [el("label", { "for": id, text: label }), el("input", a)]);
+  }
+
+  function buildOptions() {
+    var fac = $("f-facility");
+    fac.appendChild(el("option", { value: "", text: "Choose where to report" }));
+    (CLINIC.facilities || []).forEach(function (f) { fac.appendChild(el("option", { value: f.id, text: f.name })); });
+
+    DATA.shared.clearances.forEach(function (c) { $("clearance-options").appendChild(checkbox("cl-" + c.id, c.label)); });
+    DATA.shared.tests.forEach(function (t) { $("test-options").appendChild(checkbox("ts-" + t.id, t.label)); });
+    ["f-kegel", "f-catheter", "f-stent", "f-arrive-tbd", "f-start-tbd"].forEach(function (id) { $(id).setAttribute("data-patient-check", ""); });
+
+    TUBES.forEach(function (kind) {
+      var select = $("f-" + kind + "-where");
+      DATA.shared.removalPlaces.forEach(function (r) {
+        if (r.stentOnly && kind !== "stent") return;
+        select.appendChild(el("option", { value: r.id, text: r.label }));
+      });
+      select.value = "office";
+    });
+
+    var painList = $("pain-options");
+    DATA.shared.painOptions.forEach(function (name) { painList.appendChild(el("option", { value: name })); });
+    var box = $("postop-options");
+    DATA.shared.postopMeds.forEach(function (m) {
+      var id = "rx-" + m.id;
+      var nameAttrs = { maxlength: "120", value: m.name };
+      if (m.namePlaceholder) nameAttrs.placeholder = m.namePlaceholder;
+      if (/^pain/.test(m.id)) nameAttrs.list = "pain-options";
+      box.appendChild(el("div", { className: "rx-option" }, [
+        checkbox(id, m.label),
+        el("div", { className: "rx-detail", hidden: "" }, [
+          textField(id + "-name", "Medication", nameAttrs),
+          textField(id + "-directions", "Directions", { value: m.directions, placeholder: DATA.shared.postopMedText.defaultDirections })
+        ])
+      ]));
+    });
+  }
+
+  // Shows the detail inputs for each selected option.
+  function syncVisibility() {
+    TUBES.forEach(function (kind) {
+      var on = $("f-" + kind).checked;
+      var detail = $("tube-" + kind).querySelector(".tube-detail");
+      detail.hidden = !on;
+      $("f-" + kind + "-other").parentNode.hidden = !(on && $("f-" + kind + "-where").value === "other");
+    });
+    DATA.shared.postopMeds.forEach(function (m) {
+      $("rx-" + m.id).closest(".rx-option").querySelector(".rx-detail").hidden = !$("rx-" + m.id).checked;
+    });
+    var p = currentProcedure();
+    $("attach-alert").hidden = !(p && p.postopAttachment);
+  }
+
+  function setTbd(box, input) {
+    input.disabled = box.checked;
+    if (box.checked && input.value) {
+      input.value = "";
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   }
 
   function initBuilder() {
@@ -462,9 +668,11 @@
       select.appendChild(group);
     });
 
+    buildOptions();
+
     var defaults = {
-      clinic: CLINIC.clinicName, surgeon: CLINIC.surgeonName, phone: CLINIC.clinicPhone,
-      afterhours: CLINIC.afterHoursPhone, location: CLINIC.location, clear: "", food: "",
+      clinic: CLINIC.clinicName, surgeon: CLINIC.surgeonName, address: CLINIC.officeAddress, phone: CLINIC.clinicPhone,
+      afterhours: CLINIC.afterHoursPhone, clear: "", food: "",
       tz: CLINIC.timeZone || ""
     };
     var saved = loadSaved();
@@ -483,6 +691,9 @@
         var min = target.id === "f-clear" ? ASA_MIN.clear : ASA_MIN.light;
         target.value = hours(target.value, min, min);
       }
+      if (target && target.id === "f-arrive-tbd") setTbd(target, $("f-arrive"));
+      if (target && target.id === "f-start-tbd") setTbd(target, $("f-start"));
+      syncVisibility();
       var s = readForm();
       var p = currentProcedure();
       $("bowel-field").hidden = !(p && p.bowelPrep);
@@ -495,6 +706,8 @@
       if (!m && hasList) medReason = "Loading the medication review…";
       else if (m && !m.loaded && hasList) medReason = m.error || "Loading the medication rules…";
       else if (m && hasList && !m.finalized) medReason = "Finalize the medication review to print.";
+      var unnamed = s.postopMeds.filter(function (x) { return !x.name; }).map(function (x) { return x.label.toLowerCase(); });
+      if (!medReason && unnamed.length) medReason = "Enter the medication name for: " + unnamed.join(", ") + ".";
       $("print-btn").disabled = !p || !!medReason;
       $("print-reason").textContent = !p ? "Choose a procedure to print." : medReason;
     }

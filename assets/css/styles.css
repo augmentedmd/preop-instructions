@@ -19,7 +19,7 @@
   --radius-pill:999px;
   --shadow-card:0 12px 30px rgba(27,42,74,.10);
   --shadow-hover:0 16px 40px rgba(27,42,74,.15);
-  /* Patient-safety alert color, used only for the emergency section. */
+  /* Error and warning color. */
   --alert:#9B1C1C;
   --alert-bg:#FDF2F2;
   --alert-border:#F1C4C4;
@@ -122,6 +122,13 @@ legend+*{clear:both}
 .check input:disabled{cursor:default}
 .print-reason{margin:8px 0 0;color:var(--muted);font-size:14px}
 .print-reason:empty{display:none}
+.check-inline{min-height:0;padding:6px 2px 0}
+.check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-bottom:6px}
+.check-grid .check{min-height:0;padding:6px 4px}
+.tube,.rx-option{border-top:1px solid var(--border)}
+.tube-detail,.rx-detail{padding:2px 0 10px 30px}
+.rx-detail .field{margin-bottom:8px}
+.staff-alert{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:14px;font-weight:700}
 .staff-warn{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:14px}
 .staff-notes{margin:0 0 8px;padding:6px 10px 6px 26px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:13px}
 .staff-notes li{margin:2px 0}
@@ -280,11 +287,9 @@ legend+*{clear:both}
 .checklist li{display:flex;gap:10px;align-items:flex-start}
 .box{flex:none;width:16px;height:16px;margin-top:3px;border:2px solid var(--text);border-radius:3px}
 
-.pk-section.alert{padding:14px 18px;border:1px solid var(--alert-border);border-left:6px solid var(--alert);border-radius:var(--radius-btn);background:var(--alert-bg)}
-.pk-section.alert>h3{color:var(--alert);border-bottom-color:var(--alert-border)}
-.pk-section.alert>h3 .num{background:var(--alert)}
-.pk-section.alert li::marker{color:var(--alert)}
-.call-911{font-weight:700;color:var(--alert)}
+.pk-section ul.rx-list{padding-left:0;list-style:none}
+.rx-list li{margin-bottom:10px;padding:8px 12px;border:1px solid var(--border);border-radius:8px}
+.pk-pharmacy .blank{min-width:16em}
 .fill{font-weight:700;color:var(--ink)}
 .blank{display:inline-block;min-width:10em;height:1.1em;border-bottom:1.5px solid var(--text);vertical-align:baseline}
 .pk-foot{margin-top:24px;padding-top:10px;border-top:1.5px solid var(--border);color:var(--muted);font-size:13px}
@@ -379,9 +384,6 @@ legend+*{clear:both}
   .pk-meds-meta{color:#333}
   .box{border-color:#000}
   .pk-section.special{border-color:#000;break-inside:avoid}
-  .pk-section.alert{background:none;border:2px solid #000;border-left-width:6px;break-inside:avoid}
-  .pk-section.alert>h3,.call-911{color:#000;border-bottom-color:#000}
-  .pk-section.alert li::marker{color:#000}
   .blank{border-bottom-color:#000}
   .pk-foot{border-top-color:#000}
 }

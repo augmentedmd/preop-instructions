@@ -42,6 +42,7 @@
             <label class="check"><input type="checkbox" id="f-bowel" checked><span>Include bowel prep instructions</span></label>
             <span class="hint">Bowel prep varies by surgeon. Uncheck if it is not ordered.</span>
           </div>
+          <p class="staff-alert" id="attach-alert" role="status" hidden>Print the separate post-operative instructions for this procedure and attach them to this packet. The packet tells the patient they are attached.</p>
         </fieldset>
 
         <fieldset>
@@ -51,21 +52,27 @@
             <input id="f-patient" type="text" maxlength="80" autocomplete="off">
             <span class="hint">Printed on the packet only. Never saved or sent anywhere.</span>
           </div>
+          <div class="field">
+            <label for="f-facility">Where to report</label>
+            <select id="f-facility"></select>
+          </div>
           <div class="field-row">
             <div class="field">
               <label for="f-date">Surgery date</label>
               <input id="f-date" type="date">
             </div>
             <div class="field">
-              <label for="f-arrive">Arrival time</label>
+              <label for="f-arrive">Time to report</label>
               <input id="f-arrive" type="time">
+              <label class="check check-inline"><input type="checkbox" id="f-arrive-tbd"><span>TBD</span></label>
             </div>
           </div>
-          <span class="hint">The arrival time is used to print clock times for when to stop eating and drinking.</span>
+          <span class="hint">The report time is used to print clock times for when to stop eating and drinking. If it is TBD, blank lines print so the patient can write in the times once your office calls.</span>
           <div class="field-row">
             <div class="field">
-              <label for="f-start">Surgery start time</label>
+              <label for="f-start">Time of procedure</label>
               <input id="f-start" type="time" aria-describedby="start-hint">
+              <label class="check check-inline"><input type="checkbox" id="f-start-tbd"><span>TBD</span></label>
             </div>
             <div class="field">
               <label for="f-tz">Patient's time zone</label>
@@ -80,10 +87,80 @@
               </select>
             </div>
           </div>
-          <span class="hint" id="start-hint">Used for medicine holds counted in hours and for GLP-1 fasting times.</span>
+          <span class="hint" id="start-hint">Used for medicine holds counted in hours and for GLP-1 fasting times. If it is TBD, those holds are flagged for review.</span>
+        </fieldset>
+
+        <fieldset>
+          <legend>Clearances and testing</legend>
+          <p class="group-label">Clearances</p>
+          <div class="check-grid" id="clearance-options"></div>
           <div class="field">
-            <label for="f-location">Where to go</label>
-            <input id="f-location" type="text" maxlength="160" placeholder="Main Hospital, 2nd floor surgery check-in">
+            <label for="f-clearance-other">Other clearance <span class="optional">(optional)</span></label>
+            <input id="f-clearance-other" type="text" maxlength="120" autocomplete="off">
+          </div>
+          <p class="group-label">Tests</p>
+          <div class="check-grid" id="test-options"></div>
+          <div class="field">
+            <label for="f-test-other">Other test <span class="optional">(optional)</span></label>
+            <input id="f-test-other" type="text" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-clearance-due">Complete by <span class="optional">(optional)</span></label>
+            <input id="f-clearance-due" type="date">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Exercises, catheter, and stent</legend>
+          <label class="check"><input type="checkbox" id="f-kegel"><span>Preoperative Kegel exercises indicated</span></label>
+          <div class="tube" id="tube-catheter">
+            <label class="check"><input type="checkbox" id="f-catheter"><span>Expected to have a catheter</span></label>
+            <div class="tube-detail" hidden>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-catheter-where">Removed where</label>
+                  <select id="f-catheter-where"></select>
+                </div>
+                <div class="field">
+                  <label for="f-catheter-when">Removed when</label>
+                  <input id="f-catheter-when" type="text" maxlength="80" placeholder="about 7 days after surgery">
+                </div>
+              </div>
+              <div class="field" hidden>
+                <label for="f-catheter-other">Other place</label>
+                <input id="f-catheter-other" type="text" maxlength="120">
+              </div>
+            </div>
+          </div>
+          <div class="tube" id="tube-stent">
+            <label class="check"><input type="checkbox" id="f-stent"><span>Expected to have a stent</span></label>
+            <div class="tube-detail" hidden>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-stent-where">Removed where</label>
+                  <select id="f-stent-where"></select>
+                </div>
+                <div class="field">
+                  <label for="f-stent-when">Removed when</label>
+                  <input id="f-stent-when" type="text" maxlength="80" placeholder="5 to 7 days after surgery">
+                </div>
+              </div>
+              <div class="field" hidden>
+                <label for="f-stent-other">Other place</label>
+                <input id="f-stent-other" type="text" maxlength="120">
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>New medications after surgery</legend>
+          <div id="postop-options"></div>
+          <datalist id="pain-options"></datalist>
+          <div class="field">
+            <label for="f-pharmacy">Patient's pharmacy</label>
+            <input id="f-pharmacy" type="text" maxlength="160" autocomplete="off" placeholder="Pharmacy name and location">
+            <span class="hint">The packet tells the patient our office will send these prescriptions there to pick up before surgery.</span>
           </div>
         </fieldset>
 
@@ -121,7 +198,11 @@
           </div>
           <div class="field">
             <label for="f-surgeon">Surgeon</label>
-            <input id="f-surgeon" type="text" maxlength="160" placeholder="Dr. Jane Smith">
+            <input id="f-surgeon" type="text" maxlength="160">
+          </div>
+          <div class="field">
+            <label for="f-address">Office address</label>
+            <textarea id="f-address" rows="2" maxlength="240"></textarea>
           </div>
           <div class="field-row">
             <div class="field">
@@ -155,7 +236,7 @@
           <button type="button" class="btn" id="clear-patient">Start next patient</button>
         </div>
         <p class="print-reason" id="print-reason" role="status"></p>
-        <p class="hint">"Start next patient" clears the patient, date, medication list, medication review, and instructions. Clinic details stay.</p>
+        <p class="hint">"Start next patient" clears everything about the patient's case: procedure, times, clearances, catheter and stent, prescriptions, pharmacy, medication review, and instructions. Clinic details stay.</p>
       </form>
 
       <section class="preview" aria-labelledby="preview-title">
