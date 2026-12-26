@@ -32,11 +32,20 @@ test("detects invalid, contradictory, and duplicate rules", () => {
   assert.match(broken((l) => { l.combination_products[0].component_rule_ids.push("nope"); }), /unknown component rule nope/);
   assert.match(broken((l) => { l.precedence.insulin_nph = ["insulin_premixed"]; }), /circular precedence/);
   assert.match(broken((l) => { l.timing_conventions.hold_days_includes_procedure_day = "sometimes"; }), /must be true, false, or null/);
+  assert.match(broken((l) => { l.library_version = "1.2.0"; }), /newest entry is 1\.1\.0 but library_version is 1\.2\.0/);
 });
 
 test("reports duplicate aliases as warnings", () => {
-  const r = validateLibrary(library());
-  assert.ok(r.warnings.some((w) => /"percodan" is listed by/.test(w)));
+  assert.deepEqual(validateLibrary(library()).warnings, []);
+  const lib = library();
+  rule(lib, "oxycodone").brand_names.push("Percodan");
+  assert.ok(validateLibrary(lib).warnings.some((w) => /"percodan" is listed by/.test(w)));
+});
+
+test("Percodan is matched only as the aspirin + oxycodone combination", () => {
+  const lib = library();
+  assert.ok(!rule(lib, "oxycodone").brand_names.includes("Percodan"));
+  assert.deepEqual(lib.combination_products.find((c) => c.id === "percodan").component_rule_ids, ["aspirin", "oxycodone"]);
 });
 
 test("the JSON schema documents every field the library uses and its required fields are present", async () => {

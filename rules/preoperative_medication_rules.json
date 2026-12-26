@@ -1,8 +1,24 @@
 {
   "schema_version": "1.0.0",
-  "library_version": "1.0.0",
+  "library_version": "1.1.0",
+  "change_log": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-26",
+      "changes": [
+        "timing_conventions.hold_days_includes_procedure_day set to false (practice decision): a hold of N days means no dose on the N days before the day of surgery.",
+        "Ozempic is the weekly semaglutide injection; RxNorm's oral Ozempic tablet listing does not change the mapping (practice decision).",
+        "Percodan removed from the oxycodone rule's brand names and pattern; it is matched only as the aspirin + oxycodone combination product."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-26",
+      "changes": ["Initial library from the uploaded bundle."]
+    }
+  ],
   "timing_conventions": {
-    "hold_days_includes_procedure_day": null,
+    "hold_days_includes_procedure_day": false,
     "note": "Applies only to day-based rules that do not set includes_procedure_day. null = not defined: the app shows the relative instruction and flags the exact last-dose date as not calculable. true = the procedure day counts toward the hold; false = the hold days all fall before the procedure day. Set only after clinical approval."
   },
   "title": "Preoperative medication hold and review rules",
@@ -5870,11 +5886,10 @@
         "OxyContin",
         "Roxicodone",
         "Xtampza ER",
-        "Percocet",
-        "Percodan"
+        "Percocet"
       ],
       "other_aliases": [],
-      "regex": "(?<![a-z0-9])(?:roxicodone|xtampza[\\s\\-/]+er|oxycontin|oxycodone|percocet|percodan)(?![a-z0-9])",
+      "regex": "(?<![a-z0-9])(?:roxicodone|xtampza[\\s\\-/]+er|oxycontin|oxycodone|percocet)(?![a-z0-9])",
       "action": "conditional",
       "source": "mshs_123",
       "requires_review": true,

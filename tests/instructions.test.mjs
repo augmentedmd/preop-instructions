@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setup, offlineFetch, SURGERY } from "./helpers.mjs";
+import { setup, offlineFetch, library, SURGERY } from "./helpers.mjs";
 import { buildPatientInstructions, displayName } from "../assets/js/meds/instructions.js";
 
 const { identifier, engine } = setup({ fetch: offlineFetch() });
@@ -39,8 +39,21 @@ test("labs, GLP-1 fasting, and insulin have their own sections", async () => {
   assert.ok(p.insulin.some((i) => /mealtime/.test(i.text)));
 });
 
-test("undefined timing conventions print the relative instruction and raise a staff flag", async () => {
-  const p = await plan([["Plavix 75 mg"]]);
+test("hold days fall before the day of surgery under the library's timing convention", async () => {
+  const p = await plan([["Plavix 75 mg"], ["Eliquis 5 mg"], ["fish oil 1000 mg"]]);
+  const text = flat(p).join("\n");
+  assert.match(text, /5 days before surgery: Stop clopidogrel \(Plavix\)\. Take your last dose on Friday, February 26\./);
+  assert.match(text, /2 days before surgery: Stop apixaban \(Eliquis\)\. Take your last dose on Monday, March 1\./);
+  assert.match(text, /14 days before surgery: Stop all vitamins.*Take your last dose on Wednesday, February 17\./);
+  assert.equal(p.staffFlags.length, 0);
+});
+
+test("an undefined timing convention prints the relative instruction and raises a staff flag", async () => {
+  const lib = library();
+  lib.timing_conventions.hold_days_includes_procedure_day = null;
+  const s = setup({ fetch: offlineFetch(), lib });
+  const ev = s.engine.evaluate(await s.identifier.identify({ text: "Plavix 75 mg" }), {}, ctx);
+  const p = buildPatientInstructions([{ ev, decision: { status: "automated", attrs: {} } }], SURGERY);
   assert.match(flat(p)[0], /5 days before surgery: Stop clopidogrel \(Plavix\) 5 days before surgery\./);
   assert.match(p.staffFlags[0].text, /does not say whether the day of surgery counts/);
 });

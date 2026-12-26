@@ -8,6 +8,19 @@
   "properties": {
     "schema_version": { "type": "string", "description": "Version of this structure. Bump the minor version for added optional fields, the major version for anything a reader must understand." },
     "library_version": { "type": "string", "description": "Optional. Version of the clinical content. Shown in the app, printed on the packet footer, and saved in each patient's audit record with the file's SHA-256. Falls back to schema_version when absent." },
+    "change_log": {
+      "type": "array",
+      "description": "Optional. One entry per library_version, newest first, describing clinical changes.",
+      "items": {
+        "type": "object",
+        "required": ["version", "changes"],
+        "properties": {
+          "version": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "changes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
     "timing_conventions": {
       "type": "object",
       "description": "Optional. Practice-wide conventions for turning day-based rules into calendar dates.",

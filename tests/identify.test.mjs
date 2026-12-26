@@ -40,11 +40,31 @@ test("premixed insulin stays distinct from its rapid-acting component", async ()
   assert.deepEqual((await identifier.identify({ text: "Humalog 100 units/mL" })).ruleIds, ["insulin_lispro"]);
 });
 
-test("oral and injectable semaglutide are distinct; an unspecified Ozempic entry is flagged", async () => {
+test("oral and injectable semaglutide are distinct; Ozempic follows the library's brand mapping", async () => {
   const { identifier } = setup();
   assert.deepEqual((await identifier.identify({ text: "Rybelsus 7 mg tablet daily" })).ruleIds, ["semaglutide_oral"]);
   assert.deepEqual((await identifier.identify({ text: "Ozempic 1 mg subcutaneous pen" })).ruleIds, ["semaglutide_weekly"]);
-  const amb = await identifier.identify({ text: "Ozempic 1 mg weekly" });
+  // RxNorm lists an oral tablet under the Ozempic brand; the library maps the brand to the weekly injection.
+  const oz = await identifier.identify({ text: "Ozempic 1 mg weekly" });
+  assert.equal(oz.status, STATUS.IDENTIFIED);
+  assert.deepEqual(oz.ruleIds, ["semaglutide_weekly"]);
+  assert.match(oz.notes.join(" "), /more than one formulation .*Oral Tablet.*maps the entered name to semaglutide injection/);
+});
+
+test("formulations with different rules are flagged when the entered name does not pick one", async () => {
+  const stub = {
+    rxcuisByName: async () => ["1991302"],
+    rxcuisByNdc: async () => [],
+    approximateTerm: async () => [],
+    properties: async () => ({ rxcui: "1991302", name: "semaglutide", tty: "IN" }),
+    allRelated: async () => ({
+      IN: [{ rxcui: "1991302", name: "semaglutide", tty: "IN" }],
+      SCDF: [{ rxcui: "1", name: "semaglutide Oral Tablet", tty: "SCDF" }, { rxcui: "2", name: "semaglutide Pen Injector", tty: "SCDF" }],
+      DF: [{ rxcui: "3", name: "Oral Tablet", tty: "DF" }, { rxcui: "4", name: "Pen Injector", tty: "DF" }]
+    })
+  };
+  const id = new MedicationIdentifier({ client: stub, cache: new RxNormCache(), matcher: new RegexMatcher(setup().lib) });
+  const amb = await id.identify({ text: "semaglutide" });
   assert.equal(amb.status, STATUS.AMBIGUOUS);
   assert.deepEqual(sorted(amb.ruleIds), ["semaglutide_oral", "semaglutide_weekly"]);
   assert.match(amb.reviewReasons.join(" "), /more than one formulation/);

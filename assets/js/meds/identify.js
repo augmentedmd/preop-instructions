@@ -17,7 +17,7 @@ import { resolveIdentity, filterVariants, descriptorFor, routeOfDoseForm } from 
 import { RxNormUnavailableError } from "./rxnorm-client.js";
 
 // Bump when the cached identity record shape changes; older records are ignored.
-export const IDENTITY_FORMAT = 2;
+export const IDENTITY_FORMAT = 3;
 
 export const STATUS = {
   IDENTIFIED: "identified",               // identity known and one or more rules apply
@@ -283,11 +283,22 @@ export class MedicationIdentifier {
         confidence: lookup.method === "rxnorm_approximate" ? "medium" : "high"
       });
       if (lookup.needsConfirmation) out.reviewReasons.push(lookup.needsConfirmation);
+      const forms = mapping.variants.map((v) => v.doseForm).filter(Boolean).join(", ");
+      // The library's own brand mapping decides between formulations when it names exactly one of them.
+      const named = meaningful(regexIds).join(",");
+      const chosen = mapping.formulationAmbiguous && named ? mapping.variants.filter((v) => meaningful(v.ruleIds).join(",") === named) : [];
+      if (chosen.length) {
+        out.ruleIds = regexIds;
+        out.status = STATUS.IDENTIFIED;
+        out.formulation.doseForms = Array.from(new Set(chosen.map((v) => v.doseForm).filter(Boolean)));
+        out.notes.push("RxNorm lists more than one formulation for this name (" + forms + "). The rules library maps the entered name to " +
+          regexIds.map((id) => this.matcher.rules.get(id).generic_name).join(" / ") + ".");
+        return out;
+      }
       if (mapping.formulationAmbiguous) {
         out.status = STATUS.AMBIGUOUS;
         out.ruleIds = Array.from(new Set(mapping.variants.flatMap((v) => v.ruleIds)));
-        out.reviewReasons.push("RxNorm lists more than one formulation for this product (" +
-          mapping.variants.map((v) => v.doseForm).filter(Boolean).join(", ") + ") and they follow different rules. Confirm the formulation.");
+        out.reviewReasons.push("RxNorm lists more than one formulation for this product (" + forms + ") and they follow different rules. Confirm the formulation.");
         return out;
       }
       const rxIds = mapping.ruleIds;

@@ -64,6 +64,13 @@ export function validateLibrary(lib) {
     const v = lib.timing_conventions.hold_days_includes_procedure_day;
     if (!(v === null || v === true || v === false || v === undefined)) err("timing_conventions", "hold_days_includes_procedure_day must be true, false, or null");
   }
+  if (lib.change_log != null) {
+    if (!Array.isArray(lib.change_log) || !lib.change_log.every((e) => e && typeof e.version === "string" && Array.isArray(e.changes))) {
+      err("change_log", "each entry needs a version and a list of changes");
+    } else if (lib.library_version && lib.change_log.length && lib.change_log[0].version !== lib.library_version) {
+      err("change_log", "newest entry is " + lib.change_log[0].version + " but library_version is " + lib.library_version);
+    }
+  }
 
   const tryCompile = (where, source) => {
     try { compilePattern(source); return true; } catch (e) { err(where, "regex does not compile: " + e.message); return false; }

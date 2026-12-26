@@ -10439,18 +10439,6 @@
    "warnings": []
   },
   {
-   "input": "Percodan",
-   "status": "REVIEW_REQUIRED",
-   "rule_ids": [
-    "aspirin",
-    "oxycodone"
-   ],
-   "combination_ids": [
-    "percodan"
-   ],
-   "warnings": []
-  },
-  {
    "input": "hydrocodone",
    "status": "REVIEW_REQUIRED",
    "rule_ids": [
@@ -12847,6 +12835,18 @@
    "rule_ids": [],
    "combination_ids": [
     "bayer_unspecified"
+   ],
+   "warnings": []
+  },
+  {
+   "input": "Percodan",
+   "status": "REVIEW_REQUIRED",
+   "rule_ids": [
+    "aspirin",
+    "oxycodone"
+   ],
+   "combination_ids": [
+    "percodan"
    ],
    "warnings": []
   },

@@ -225,15 +225,23 @@ are kept separate:
 
 - **Hours** (for example 24 hours): counted back from the surgery start time
   in the patient's time zone, including across daylight saving changes.
-- **Days with a defined convention**: for example the GLP-1 rule "more than 8
-  days, including the day of surgery" gives a last dose 9 days before surgery.
+- **Days, rule-specific**: the GLP-1 rule "more than 8 days, including the
+  day of surgery" gives a last dose 9 days before surgery.
 - **Daily doses** (warfarin, 5 daily doses): the last dose is 6 days before.
-- **Days without a defined convention**: most day-based rules in the library
-  do not say whether the surgery day counts. These print as "Stop X 5 days
-  before surgery" with no calculated date, and the panel flags them. A
-  clinician can enter the exact last-dose date. To set a practice-wide
-  convention, set `timing_conventions.hold_days_includes_procedure_day` in the
-  JSON to `true` or `false`.
+- **Days, practice convention**: most day-based rules in the library do not
+  say whether the surgery day counts. The library's
+  `timing_conventions.hold_days_includes_procedure_day` is set to `false`
+  (practice decision, library 1.1.0): "hold 2 days" means no dose on the 2
+  days before the day of surgery, so for a Thursday surgery the last dose is
+  Monday. Setting it to `null` would print "Stop X 2 days before surgery"
+  without a date and flag it for staff; `true` would count the surgery day.
+
+When RxNorm lists several formulations for a brand that follow different
+rules, the library's own brand mapping decides when it names exactly one of
+them. For example, "Ozempic" is the weekly injection even though RxNorm also
+lists an oral tablet under that brand. The other formulations are shown to
+staff as a note. If the entered name does not pick one (for example plain
+"semaglutide"), staff choose the formulation.
 
 ## Editing the medication rules
 
@@ -249,9 +257,10 @@ npm test
 The builder also validates the file when it loads and refuses to run on
 errors.
 
-- Bump `library_version` for any clinical change. The version and the file's
-  SHA-256 are shown in the panel, printed on the packet, and saved in the
-  audit record, so each patient's plan records which rules produced it.
+- Bump `library_version` for any clinical change and add a `change_log` entry
+  for it at the top (the validator checks they match). The version and the
+  file's SHA-256 are shown in the panel, printed on the packet, and saved in
+  the audit record, so each patient's plan records which rules produced it.
 - Every rule needs a `source` from `source_definitions`, with `source_pages`
   where they apply. These show in the panel.
 - `rules/preoperative_medication_rules.schema.json` documents every field.

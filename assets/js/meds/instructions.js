@@ -195,7 +195,8 @@ export function buildPatientInstructions(entries, surgery) {
       }
       if (SUPPLEMENT.test(comp.rule.category) && comp.resolution.action === "hold") {
         const k = ins.slot.key;
-        if (!supplements.has(k)) supplements.set(k, { slot: ins.slot, names: [], keys: [] });
+        const last = d.lastDoseDate || (comp.timing && comp.timing.lastDose && comp.timing.lastDose.date) || null;
+        if (!supplements.has(k)) supplements.set(k, { slot: ins.slot, names: [], keys: [], last });
         supplements.get(k).names.push(name);
         supplements.get(k).keys.push(ev.key);
         continue;
@@ -214,8 +215,9 @@ export function buildPatientInstructions(entries, surgery) {
     }
   }
 
-  for (const { slot: sl, names, keys } of supplements.values()) {
-    addToSlot(sl, "Stop all vitamins, herbal products, and dietary supplements, including " + names.join(", ") + ".", keys.join(","));
+  for (const { slot: sl, names, keys, last } of supplements.values()) {
+    addToSlot(sl, "Stop all vitamins, herbal products, and dietary supplements, including " + names.join(", ") + "." +
+      (last ? " Take your last dose on " + formatDate(last, "long") + "." : ""), keys.join(","));
   }
   if (diabetes) labs.push({ key: "glucose", text: "Your blood sugar will be checked on the day of surgery." });
 

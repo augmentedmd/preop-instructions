@@ -24,8 +24,7 @@ export function offlineFetch() {
   return async () => { throw new TypeError("network down"); };
 }
 
-export function setup({ fetch = fixtureFetch(), cache = new RxNormCache() } = {}) {
-  const lib = library();
+export function setup({ fetch = fixtureFetch(), cache = new RxNormCache(), lib = library() } = {}) {
   const client = new RxNormClient({ fetch, minIntervalMs: 0, retries: 0, sleep: async () => {} });
   const matcher = new RegexMatcher(lib);
   const identifier = new MedicationIdentifier({ client, cache, matcher, rxnormVersion: fixture.rxnormVersion });
