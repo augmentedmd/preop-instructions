@@ -158,8 +158,9 @@ window.PREOP_DATA = {
       supplements: {
         title: "Vitamins, herbs, and supplements",
         points: [
-          // TODO(physician-review): 7 days used here; some practices use 14 days. Confirm whether a plain multivitamin may be continued.
-          "Stop vitamins, herbs, and supplements 7 days before surgery, unless your team tells you otherwise. Some of them raise the risk of bleeding.",
+          // TODO(physician-review): 7 days used here; some practices use 14 days. Plain vitamins and minerals are continued until the day before.
+          "Stop herbs and supplements 7 days before surgery, unless your team tells you otherwise. Some of them raise the risk of bleeding.",
+          "Plain vitamins and minerals, like a multivitamin, vitamin D, or calcium, are OK until the day before surgery.",
           "Tell your team about any weight-loss pills or diet products you take.",
           "Tell your team if you use marijuana (cannabis) or CBD, in any form."
         ],
@@ -257,11 +258,15 @@ window.PREOP_DATA = {
       //   name / aka / summary: shown at the top of the packet
       //   facts: the four "at a glance" boxes
       //   before, day: added to the shared "What to expect" lists
+      //   bleedingRisk: "low" or "high"; sets blood thinner timing in medications.js
+      //     TODO(physician-review): confirm each level. OR cystoscopy, prostate
+      //     biopsy, and ureteroscopy are "low"; the rest are "high".
       //   bloodThinnersNote: optional line under "Blood thinners"
       //   bowelPrep: null, or { intro, steps } (staff can leave it out)
       //   bring, dayOf, after, callAfter, er: added to the shared lists
       slug: "cystoscopy-or",
       category: "bladder",
+      bleedingRisk: "low",
       name: "Cystoscopy in the operating room",
       aka: "May include: bladder biopsy, retrograde pyelogram (kidney X-ray), or placing or removing a stent",
       summary: "Your doctor uses a camera to look inside your bladder and urethra while you are asleep or sedated. Other steps may be done at the same time, like taking a small tissue sample (biopsy), taking X-ray pictures of the kidneys, or placing or removing a stent.",
@@ -298,6 +303,7 @@ window.PREOP_DATA = {
     {
       slug: "turbt",
       category: "bladder",
+      bleedingRisk: "high",
       name: "TURBT (bladder tumor removal)",
       aka: "Also called: transurethral resection of bladder tumor",
       summary: "Your surgeon removes a growth (tumor) from the inside of your bladder. A special camera is passed through the urethra, so no cuts are made on your skin. The tissue is sent to a lab to be checked.",
@@ -342,6 +348,7 @@ window.PREOP_DATA = {
     {
       slug: "turp-holep",
       category: "prostate",
+      bleedingRisk: "high",
       name: "TURP or HoLEP (prostate surgery to help you pee)",
       aka: "Also called: transurethral resection of the prostate, holmium laser enucleation of the prostate",
       summary: "Your surgeon removes the part of the prostate that blocks the flow of urine. This is done through the urethra with a camera, so no cuts are made on your skin. TURP uses an electric wire loop. HoLEP uses a laser.",
@@ -386,6 +393,7 @@ window.PREOP_DATA = {
     {
       slug: "prostate-biopsy",
       category: "prostate",
+      bleedingRisk: "low",
       name: "Prostate biopsy",
       aka: "Also called: transrectal biopsy, transperineal biopsy, MRI fusion biopsy",
       summary: "Your doctor takes small samples of the prostate with a thin needle, using ultrasound (and sometimes an MRI) as a guide. The samples are checked for cancer. This biopsy is done while you are sedated or asleep. The needle goes in either through the skin between the scrotum and anus (transperineal) or through the wall of the rectum (transrectal).",
@@ -445,6 +453,7 @@ window.PREOP_DATA = {
     {
       slug: "robotic-prostatectomy",
       category: "prostate",
+      bleedingRisk: "high",
       name: "Robotic prostatectomy (prostate removal)",
       aka: "Also called: robotic-assisted radical prostatectomy, RALP",
       summary: "Your surgeon removes the prostate and the seminal vesicles to treat prostate cancer. It is done through several small cuts in your belly, using a robotic system that your surgeon controls. Nearby lymph nodes may also be removed.",
@@ -508,6 +517,7 @@ window.PREOP_DATA = {
     {
       slug: "ureteroscopy",
       category: "kidney",
+      bleedingRisk: "low",
       name: "Ureteroscopy with stent (kidney stone surgery)",
       aka: "Also called: URS, laser lithotripsy, ureteral stent",
       summary: "Your surgeon passes a thin camera through the urethra and bladder, up into the ureter (the tube that drains the kidney) or the kidney. Stones are broken up with a laser and removed. No cuts are made on your skin. A temporary tube called a stent is often left in to help urine drain while you heal.",
@@ -550,6 +560,7 @@ window.PREOP_DATA = {
     {
       slug: "pcnl",
       category: "kidney",
+      bleedingRisk: "high",
       name: "PCNL (kidney stone surgery through the back)",
       aka: "Also called: percutaneous nephrolithotomy, \"perc\"",
       summary: "Your surgeon removes large kidney stones through a small cut in your back or side. A tube is placed into the kidney, and a camera is used to break up and remove the stones.",
@@ -594,6 +605,7 @@ window.PREOP_DATA = {
     {
       slug: "nephrectomy",
       category: "kidney",
+      bleedingRisk: "high",
       name: "Robotic or laparoscopic kidney surgery (nephrectomy or partial nephrectomy)",
       aka: "Also called: radical nephrectomy, partial nephrectomy, kidney removal",
       summary: "Your surgeon removes the whole kidney (nephrectomy) or only the part with a tumor (partial nephrectomy). This is done through several small cuts in your belly or side, often using a robotic system that your surgeon controls.",

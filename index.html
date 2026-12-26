@@ -69,19 +69,20 @@
         </fieldset>
 
         <fieldset>
-          <legend>Patient takes</legend>
-          <p class="hint">Check each one that applies. Its instructions are added to the packet.</p>
+          <legend>Medicines</legend>
+          <div class="field">
+            <label for="f-medlist">Patient's medication list</label>
+            <textarea id="f-medlist" rows="6" maxlength="4000" autocomplete="off" spellcheck="false" aria-describedby="medlist-hint" placeholder="One per line, for example:&#10;Eliquis 5 mg twice a day&#10;metformin 1000 mg&#10;lisinopril 20 mg"></textarea>
+            <span class="hint" id="medlist-hint">Paste from the chart. Brand or generic names, one per line. Each one gets a suggested plan below. Never saved or sent anywhere.</span>
+          </div>
+          <label class="check"><input type="checkbox" id="f-kidney"><span>Reduced kidney function (CrCl under 50 mL/min)</span></label>
+          <p class="hint" id="risk-note"></p>
+          <div id="med-review"></div>
+          <label class="check review-check" id="reviewed-field" hidden><input type="checkbox" id="f-med-reviewed"><span>I checked this medicine plan. Any blood thinner plan is approved by the surgeon and the prescriber.</span></label>
+          <p class="group-label">Medicine sections in the packet</p>
+          <p class="hint">Sections turn on by themselves for medicines in the list. You can also add them by hand.</p>
           <div id="case-meds" class="checks"></div>
-          <p class="group-label">General medicine sections</p>
           <div id="general-meds" class="checks"></div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Medicine plan</legend>
-          <p class="hint">Optional. Rows you fill in print in the patient's medicine table. Blank rows are added for handwriting.</p>
-          <div class="med-head" aria-hidden="true"><span>Medicine</span><span>Last dose</span><span>Restart</span></div>
-          <div id="med-rows"></div>
-          <button type="button" class="btn btn-small" id="add-med-row">+ Add a row</button>
         </fieldset>
 
         <fieldset>
@@ -123,6 +124,13 @@
             </div>
           </div>
           <span class="hint" id="fast-hint">Hours before arrival. Defaults follow ASA guidance (2 and 6). You can make them longer, not shorter.</span>
+          <div class="field">
+            <label for="f-glp1">GLP-1 medicines</label>
+            <select id="f-glp1">
+              <option value="continue">Keep taking (2024 multisociety guidance)</option>
+              <option value="hold">Hold: weekly 7 days before, daily on surgery day</option>
+            </select>
+          </div>
           <label class="check"><input type="checkbox" id="f-remember"><span>Remember clinic details on this computer</span></label>
         </fieldset>
 
@@ -133,7 +141,8 @@
           </button>
           <button type="button" class="btn" id="clear-patient">Start next patient</button>
         </div>
-        <p class="hint">"Start next patient" clears the patient, date, medicines, and instructions. Clinic details stay.</p>
+        <p class="print-reason" id="print-reason" role="status"></p>
+        <p class="hint">"Start next patient" clears the patient, date, medication list, and instructions. Clinic details stay.</p>
       </form>
 
       <section class="preview" aria-labelledby="preview-title">
@@ -160,6 +169,7 @@
 
   <script src="assets/js/clinic-config.js"></script>
   <script src="assets/js/procedures.js"></script>
+  <script src="assets/js/medications.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

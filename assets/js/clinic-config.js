@@ -35,5 +35,12 @@ window.PREOP_CLINIC = {
   // TODO(physician-review): confirm fever threshold (101°F / 38.3°C is used
   // here; some practices use 100.4°F / 38°C).
   feverF: 101,
-  feverC: 38.3
+  feverC: 38.3,
+
+  // Default plan for GLP-1 medicines in the medication list:
+  //   "continue"  keep taking (2024 multisociety guidance for most patients)
+  //   "hold"      weekly dose skipped in the 7 days before, daily dose
+  //               skipped on the day of surgery
+  // TODO(physician-review): match the local anesthesia department's policy.
+  glp1Policy: "continue"
 };

@@ -5,8 +5,8 @@ A pre-op packet builder for clinic staff, part of
 
 Staff choose the procedure and the details of the patient's case. The page
 builds a printable packet of instructions that is handed to the patient. The
-packet covers what to expect, the medicines the patient takes (blood thinners,
-GLP-1 medicines, diabetes medicines, supplements), eating and drinking before
+packet covers what to expect, a personal medicine plan (which medicines to
+stop, when to take the last dose, and when to restart), eating and drinking before
 anesthesia with clock times, bowel prep (only where it applies and is ordered),
 what to bring, a day-of checklist, after-surgery basics, and when to call or go
 to the ER.
@@ -40,14 +40,25 @@ Procedures done under local anesthesia are left out on purpose.
 2. Fill in the patient's name (optional), surgery date, arrival time, and where
    to go. With an arrival time, the packet prints clock times for when to stop
    eating and drinking. Without one, it prints blank lines to write them in.
-3. Check what the patient takes: blood thinners, GLP-1 medicines, or diabetes
-   medicines add their sections. Supplements, pain relievers, and everyday
-   medicines are on by default.
-4. Optionally fill in the medicine plan (medicine, last dose, restart) and any
-   special instructions from the surgeon. Unfilled plan rows print as blank
-   lines.
-5. Check the clinic details, then press **Print packet**. Only the packet prints.
-6. Press **Start next patient** to clear the patient fields and keep the clinic.
+3. Paste the patient's medication list, one medicine per line, brand or
+   generic names (for example `Eliquis 5 mg twice a day`). Each line gets a
+   suggested plan: **Stop**, **Skip surgery morning**, **Lower dose**,
+   **Keep taking**, or **Ask**, with the last-dose date worked out from the
+   surgery date and when to restart. Check the reduced kidney function box
+   when it applies (it changes dabigatran timing).
+4. Review every suggestion and edit anything that does not fit the patient.
+   Staff notes (for example "If a heart stent was placed in the past 12
+   months, do not stop without the cardiologist") show in the builder and are
+   never printed. Then check **I checked this medicine plan**. Printing stays
+   off until this box is checked, and it unchecks itself when the list,
+   procedure, surgery date, kidney box, or GLP-1 setting changes.
+5. Add any special instructions from the surgeon.
+6. Check the clinic details, then press **Print packet**. Only the packet prints.
+7. Press **Start next patient** to clear the patient fields and keep the clinic.
+
+Medicine sections in the packet (blood thinners, GLP-1, diabetes, and so on)
+turn on by themselves when a medicine of that kind is in the list. Staff can
+also turn them on by hand.
 
 The preview on the right shows exactly what will print. Anything left empty
 prints as a blank line to fill in by hand.
@@ -55,11 +66,11 @@ prints as a blank line to fill in by hand.
 ## Privacy
 
 - Everything runs in the browser. Nothing is sent to a server.
-- Patient fields (name, date, arrival time, location, medicine plan, special
-  instructions) are never saved. They are gone when the page is closed or
+- Patient fields (name, date, arrival time, location, medication list and
+  plan, special instructions) are never saved. They are gone when the page is closed or
   **Start next patient** is pressed.
 - When **Remember clinic details** is checked, only the clinic fields (clinic
-  name, surgeon, phone numbers, location, fasting hours) are kept in this
+  name, surgeon, phone numbers, location, fasting hours, GLP-1 setting) are kept in this
   browser's `localStorage` under `preop-builder-clinic`. Uncheck it to remove
   them.
 - The page title shows the procedure, never the patient's name, so it does not
@@ -79,7 +90,8 @@ preop-instructions/
 │   ├── css/styles.css       # AugmentedMD tokens, layout, and print styles
 │   └── js/
 │       ├── clinic-config.js # Clinic defaults that prefill the form
-│       ├── procedures.js    # ALL packet content lives here
+│       ├── procedures.js    # Packet content for each procedure
+│       ├── medications.js   # Drug names and hold rules for the medicine plan
 │       └── app.js           # Form handling and packet rendering
 └── README.md
 ```
@@ -114,6 +126,9 @@ since the patient reads the printed packet.
   - `facts`: short lines under "What to expect" (where, anesthesia, how long,
     going home).
   - `before`, `day`: items under "What to expect".
+  - `bleedingRisk`: `"low"` or `"high"`. Sets blood thinner timing in the
+    medicine plan (for example, apixaban is held 1 day for low risk and 2 days
+    for high risk, and aspirin is continued for low risk).
   - `bloodThinnersNote`: a procedure-specific line under Blood thinners.
   - `bowelPrep`: `null`, or `{ intro, steps }`. When set, the builder shows the
     bowel prep checkbox.
@@ -135,6 +150,31 @@ Writing rules:
   `{blank}` for a fill-in line. If a value is not filled in, the packet prints a
   blank line or a plain fallback like "your surgeon's office".
 
+## Medication rules
+
+`assets/js/medications.js` holds the medicine knowledge. It has two parts:
+
+- **`drugs`**: generic names, brand names, and common abbreviations, each
+  mapped to a rule. Lines are matched on whole words, in any case. A name
+  inside a longer matched name is ignored, so "oral semaglutide" uses the
+  daily rule, not the weekly one. When a line names more than one drug (for
+  example a combination pill), the rule listed first in `rules` wins.
+- **`rules`**: what to do for each kind of medicine. `kind` is one of `stop`
+  (with `days`), `skipMorning`, `dayBefore`, `reduce`, `take`, or `ask`.
+  `days` can depend on the procedure's bleeding risk and on kidney function.
+  `byRisk` and `byGlp1` change a rule for low or high bleeding risk and for
+  the clinic's GLP-1 setting. `staff` notes show only in the builder.
+
+`days` counts the days with no dose before surgery. For example, "stop 2 days
+before" on a Thursday surgery means the last dose is on Monday.
+
+Anything not in `drugs` shows as **Not recognized** with the action **Ask**,
+so staff set the plan by hand. To add a medicine, add its names to an existing
+entry in `drugs`, or add a new entry and rule.
+
+The suggestions are a starting point for staff, not medical advice. A
+physician must review every rule before the tool is used with patients.
+
 ### Physician review
 
 Clinical specifics that need a physician to confirm are marked with
@@ -151,7 +191,10 @@ prints in the packet footer.
 
 `assets/js/clinic-config.js` sets the defaults that prefill the clinic fields:
 clinic name, phone, after-hours phone, surgeon, location, fasting hours, and the
-fever threshold. Leave a value as `""` to start the field empty. Never put
+fever threshold, and the GLP-1 policy (`glp1Policy`: `"continue"` per the 2024
+multisociety guidance, or `"hold"` to skip the weekly dose in the 7 days before
+surgery and the daily dose on the day of surgery). Leave a value as `""` to
+start the field empty. Never put
 patient information in this file.
 
 Fasting defaults follow current ASA guidance for healthy adults: clear liquids
@@ -166,7 +209,7 @@ toward a longer fast.
 
 **Print packet** prints only the packet, in black on white. It
 includes the case details at the top, numbered sections, checkboxes
-for the day-of checklist, a "My medicine plan" table, and blank lines for
+for the day-of checklist, the "My medicine plan" table, and blank lines for
 anything not filled in. The emergency section is kept on one page.
 
 ## Accessibility

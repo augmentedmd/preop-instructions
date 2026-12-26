@@ -110,19 +110,35 @@ legend+*{clear:both}
 .optional{color:var(--muted);font-weight:400}
 .hint{display:block;margin:0 0 8px;color:var(--muted);font-size:14px;line-height:1.4}
 .field .hint{margin:0}
-.field input:not([type=checkbox]),.field select,.field textarea,.med-row input{
+.field input:not([type=checkbox]),.field select,.field textarea{
   width:100%;min-width:0;min-height:var(--tap);padding:8px 10px;
   border:2px solid var(--border);border-radius:8px;background:var(--white);color:var(--ink);font:inherit;font-size:16px;
 }
 .field textarea{resize:vertical;line-height:1.4}
-.field input:not([type=checkbox]):focus-visible,.field select:focus-visible,.field textarea:focus-visible,.med-row input:focus-visible{border-color:var(--blue);outline-offset:1px}
+.field input:not([type=checkbox]):focus-visible,.field select:focus-visible,.field textarea:focus-visible{border-color:var(--blue);outline-offset:1px}
 .checks{display:flex;flex-direction:column;gap:2px}
 .check{display:flex;align-items:flex-start;gap:10px;min-height:var(--tap);padding:9px 4px;cursor:pointer;font-size:15px;line-height:1.35}
 .check input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--blue);cursor:pointer}
-.med-head,.med-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
-.med-head{margin-bottom:4px;color:var(--muted);font-size:13px;font-weight:700}
-.med-row{margin-bottom:6px}
-.med-row input{font-size:14px;padding:6px 8px}
+.check.detected span::after{content:" (from medication list)";color:var(--muted);font-weight:400}
+.check input:disabled{cursor:default}
+.review-check{margin-top:8px;padding:10px 12px;border:1.5px solid var(--blue);border-radius:10px;background:var(--card);font-weight:700}
+.print-reason{margin:8px 0 0;color:var(--muted);font-size:14px}
+.print-reason:empty{display:none}
+.staff-warn{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:14px}
+.med-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.med-item{padding:10px 12px 4px;border:1px solid var(--border);border-left:5px solid var(--blue);border-radius:10px;background:var(--white)}
+.med-item.act-stop{border-left-color:#9B1C1C}
+.med-item.act-skip,.med-item.act-lower{border-left-color:#B86E00}
+.med-item.act-take{border-left-color:#1D6B3A}
+.med-item.unknown{background:#FFFBF2}
+.med-item-head{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:6px}
+.med-item-name{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.med-item-match{color:var(--muted);font-size:13px}
+.med-item .field{margin-bottom:8px}
+.med-item .field label{font-size:13px}
+.med-item .field input,.med-item .field select{font-size:14px;padding:6px 8px}
+.staff-notes{margin:0 0 8px;padding:6px 10px 6px 26px;border-radius:8px;background:#FFF6E5;color:#6B4200;font-size:13px}
+.staff-notes li{margin:2px 0}
 .builder-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
 .builder-actions .btn{flex:1 1 auto}
 
@@ -189,7 +205,13 @@ legend+*{clear:both}
 .fasting-table tbody th .examples{font-weight:400}
 .fasting-table .when{display:block;font-weight:700}
 .fasting-table .clock{display:block;margin-top:2px;color:var(--blue);font-weight:700}
-.med-plan td{height:38px;font-weight:700}
+.med-plan td{height:38px}
+.med-plan .med-name{font-weight:700;overflow-wrap:anywhere}
+.med-plan .act{display:block;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--navy)}
+.med-plan .act-stop .act{color:#9B1C1C}
+.med-plan .act-detail{display:block}
+.med-plan td,.med-plan th{overflow-wrap:anywhere}
+.med-plan .blank{min-width:3em;width:100%}
 
 .pk-section ul.checklist{padding-left:0;list-style:none}
 .checklist li{display:flex;gap:10px;align-items:flex-start}
@@ -219,6 +241,8 @@ legend+*{clear:both}
   .pk-section .ex-list{columns:1}
 }
 @media(max-width:620px){
+  .med-plan{font-size:13px}
+  .med-plan th,.med-plan td{padding:6px}
   main{width:calc(100% - 24px)}
   .header{padding:0 12px}
   .brand-logo{height:24px}
@@ -270,6 +294,7 @@ legend+*{clear:both}
   .fasting-table th,.fasting-table td,.med-plan th,.med-plan td{border-color:#666;padding:6px 8px}
   .fasting-table tbody th,.fasting-table .clock{color:#000}
   .med-plan td{height:26px}
+  .med-plan .act,.med-plan .act-stop .act{color:#000}
   .box{border-color:#000}
   .pk-section.special{border-color:#000;break-inside:avoid}
   .pk-section.alert{background:none;border:2px solid #000;border-left-width:6px;break-inside:avoid}
