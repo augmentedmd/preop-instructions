@@ -389,8 +389,7 @@ window.PREOP_DATA = {
       name: "Prostate biopsy",
       aka: "Also called: transrectal biopsy, transperineal biopsy, MRI fusion biopsy",
       summary: "Your doctor takes small samples of the prostate with a thin needle, using ultrasound (and sometimes an MRI) as a guide. The samples are checked for cancer. This biopsy is done while you are sedated or asleep. The needle goes in either through the skin between the scrotum and anus (transperineal) or through the wall of the rectum (transrectal).",
-      // TODO(physician-review): biopsy is kept only as a sedation/anesthesia
-      // case (the site excludes local-only procedures). Confirm it belongs here.
+      // Sedation/anesthesia biopsies only; the site excludes local-only procedures.
       facts: {
         where: "Surgery center or hospital",
         anesthesia: "Sedation or general anesthesia (asleep)",
