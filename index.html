@@ -171,10 +171,6 @@
             <textarea id="f-medlist" rows="7" maxlength="8000" autocomplete="off" spellcheck="false" aria-describedby="medlist-hint" placeholder="One product per line, for example:&#10;Eliquis 5 mg twice a day&#10;Synjardy XR 25/1000 mg daily&#10;Lantus 30 units at bedtime&#10;RXCUI: 1364447&#10;NDC: 0003-0894-21"></textarea>
             <span class="hint" id="medlist-hint">One product per line, with strength, route, and how often. You can enter an RxCUI or NDC instead (as shown). Only the medication text is sent to the National Library of Medicine's RxNorm service to identify it. Do not include the patient's name, MRN, or date of birth; lines that look like they do are not sent.</span>
           </div>
-          <p class="group-label">Outside the protocol's scope</p>
-          <label class="check"><input type="checkbox" id="f-renal"><span>Known renal impairment</span></label>
-          <label class="check"><input type="checkbox" id="f-outscope"><span>Complex cardiovascular or thrombotic condition</span></label>
-          <span class="hint">The rules assume normal renal function. Either box sends every matched medicine to individualized review.</span>
           <div class="med-check-row">
             <button type="button" class="btn" id="med-check">Check medications</button>
             <span class="hint" id="med-progress" role="status"></span>
@@ -236,7 +232,7 @@
           <button type="button" class="btn" id="clear-patient">Start next patient</button>
         </div>
         <p class="print-reason" id="print-reason" role="status"></p>
-        <p class="hint">"Start next patient" clears everything about the patient's case: procedure, times, clearances, catheter and stent, prescriptions, pharmacy, medication review, and instructions. Clinic details stay.</p>
+        <p class="hint">"Start next patient" clears everything about the patient's case: procedure, times, clearances, catheter and stent, prescriptions, pharmacy, medication list and edits, and instructions. Clinic details stay.</p>
       </form>
 
       <section class="preview" aria-labelledby="preview-title">
@@ -250,23 +246,12 @@
 
     <section class="med-panel" id="med-panel" aria-labelledby="med-panel-title" hidden>
       <div class="med-panel-head">
-        <h2 id="med-panel-title">Medication review</h2>
+        <h2 id="med-panel-title">Medication instructions</h2>
         <p class="med-status" id="med-status"></p>
       </div>
-      <p class="hint">Recommendations come only from the rules library. Select a medication to see how it was identified, the rules and sources applied, and to correct, override, or approve it. Medications with no needed change are in the reconciliation list at the bottom.</p>
+      <p class="hint">The last column is what prints for each medication (vitamins and supplements are combined into one line unless you edit them). Edit it to change the wording, or clear it to leave the medication out. The automatic text comes only from the rules library; medications that are not recognized or need review print "ask your prescriber" until you change them. Select a medication to see how it was identified and the rule applied.</p>
       <div id="med-groups"></div>
-      <datalist id="rule-options"></datalist>
-      <div class="med-finalize">
-        <div class="field">
-          <label for="f-reviewer">Reviewing clinician</label>
-          <input id="f-reviewer" type="text" maxlength="60" autocomplete="off" placeholder="Name and credentials">
-        </div>
-        <div class="med-finalize-actions">
-          <button type="button" class="btn btn-primary" id="med-finalize" disabled>Finalize medication plan</button>
-          <button type="button" class="btn" id="med-audit">Download audit record</button>
-        </div>
-        <div id="med-finalize-reason" role="status"></div>
-      </div>
+      <div id="med-notes" role="status"></div>
       <details class="med-cache">
         <summary>RxNorm cache</summary>
         <p class="hint" id="med-cache-stats"></p>

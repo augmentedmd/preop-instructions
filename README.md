@@ -60,58 +60,49 @@ Procedures done under local anesthesia are left out on purpose.
 3. Paste the medication list, one medicine per line (brand or generic, with
    strength, route, and frequency where known, for example
    `Eliquis 5 mg tablet twice a day`). An RxCUI or NDC can be given instead:
-   `RXCUI: 1364447` or `NDC: 00003-0894-21`. Check **Known renal impairment**
-   or **Complex cardiovascular or thrombotic condition** when they apply; both
-   send every matched medicine to individualized review, because those
-   patients are outside the scope of the rules.
+   `RXCUI: 1364447` or `NDC: 00003-0894-21`.
 4. Press **Check medications** (it also runs shortly after typing stops). Each
-   line is identified and the rules are applied. The review panel below the
-   form groups the results:
+   line is identified and the rules are applied. The medication panel below
+   the form groups the results:
    - **Temporarily stop**, **Change the dose**, **Labs or fasting changes**,
      **Needs individualized review**, and **Not recognized or ambiguous**.
    - **Reconciliation** (collapsed): medicines with no rule in the library, or
-     whose rule needs no change. They are not printed. "No rule" is not a
-     statement that the medicine is safe to continue.
+     whose rule needs no change. Nothing prints for them unless staff type
+     it. "No rule" is not a statement that the medicine is safe to continue.
 
-   Each row shows the original text, the generic name, the class, the action,
-   the interval or adjustment, the last-dose date, other instructions, and the
-   review status. Open a row for details: how it was identified, the rule's
-   source and page, questions to answer (for example the aspirin dose, the
-   enoxaparin regimen, or the basal insulin percentage), and actions:
-   - **Approve recommendation**, or for review and unrecognized lines,
-     **Acknowledge: patient asks the prescriber** (prints a line telling the
-     patient to ask the prescriber before surgery).
-   - **Override the recommendation** with a required reason: keep taking it,
-     or print custom text.
-   - **Correct the identification** with a required reason: choose the rule,
-     mark it as having no rule, or enter an RxCUI. Corrections are saved in
-     this browser's cache and reused for the same text.
+   Each row shows the original text, the generic name and class, the rule's
+   action, interval, and last-dose date, notes for staff from the rule, and
+   **the text that prints in the packet**. That text box is the only control
+   that matters: edit it to change the wording, or clear it to leave the
+   medicine out. Medicines that are not recognized or need review print
+   "Ask the doctor who prescribes this medicine what to do with it before
+   surgery" until staff change it; medicines with no rule print nothing unless
+   staff type something. **Use the automatic text** undoes an edit. There is no
+   approval step in the app; a clinician reviews the printed packet as part of
+   the office's usual workflow.
 
-   Automated items, clinician-approved items, and overrides are labeled
-   differently. Lines that look like they contain a patient identifier (the
-   patient's name, a date, an MRN or DOB label, an email address, or a long
-   number) are not sent for lookup; edit the line to continue.
-5. Enter the reviewing clinician and press **Finalize medication plan**. It
-   stays off until every item needing review is approved, overridden, or
-   acknowledged, every unrecognized line is resolved or acknowledged, the
-   basal insulin percentage is chosen, and a surgery date is set. Printing
-   stays off until the plan is finalized; any change to the list or the
-   patient details un-finalizes it. **Download audit record** saves the
-   decisions as JSON (no patient name) with the rules version and hash.
-6. Select the clearances and tests the patient needs (with an optional
+   Open a row to see how it was identified and the rule's source and page. A
+   few rules have quick questions (aspirin dose, enoxaparin regimen, basal
+   insulin percentage, ibandronate route, opioid schedule) that fill in the
+   automatic text; answering them is optional if the text is edited instead.
+   Lines that look like they contain a patient identifier (the patient's name,
+   a date, an MRN or DOB label, an email address, or a long number) are not
+   sent for lookup; edit the line to continue. Printing waits only until the
+   current list has been checked.
+5. Select the clearances and tests the patient needs (with an optional
    complete-by date), whether preoperative Kegel exercises are indicated, and
    whether a catheter or stent is expected, with where and when it will be
    removed.
-7. Select any new medications for after surgery: an antibiotic, phenazopyridine
+6. Select any new medications for after surgery: an antibiotic, phenazopyridine
    (Pyridium) 100 mg, tamsulosin (Flomax) 0.4 mg daily until stent removal,
    and pain medications. Edit the name and directions as needed and type the
    patient's pharmacy. The packet tells the patient the office will send the
    prescriptions there to pick up before surgery. Printing stays off until each
    selected medication has a name.
-8. Add any special instructions from the surgeon, check the clinic details
+7. Add any special instructions from the surgeon, check the clinic details
    (the surgeon defaults to Michael A. Gorin, M.D.; office address and phones
    are editable), and press **Print packet**. Only the packet prints.
-9. Press **Start next patient** to clear the patient fields and keep the clinic.
+8. Press **Start next patient** to clear the patient fields and keep the clinic.
 
 The preview on the right shows exactly what will print. Anything left empty
 prints as a blank line to fill in by hand.
@@ -124,9 +115,9 @@ generic (Brand), for example "apixaban (Eliquis)". Separate sections cover
 insulin, GLP-1 fasting (clear liquids only and nothing by mouth, with clock
 times), blood tests (for example INR within 24 hours before surgery, below
 1.5), and special instructions. Supplements are combined into one line. Medicines
-that need no change are left out. The footer shows the rules library version,
-the first characters of its SHA-256 hash, the RxNorm version, and the
-reviewing clinician.
+that need no change are left out. Text staff edited prints exactly as typed,
+in the same place. The footer shows the rules library version, the first
+characters of its SHA-256 hash, and the RxNorm version.
 
 ## Privacy
 
@@ -240,9 +231,9 @@ take the most restrictive ingredient rule when every ingredient is a hold. A
 combination with an essential medicine (for example a beta blocker), an
 ingredient that needs a dose change (for example basal insulin), or a
 library review flag goes to individualized review. Conditional rules (aspirin
-dose, enoxaparin regimen, ibandronate route, opioid schedule, supplement
-indication) need the clinician's answer; values found in the text are shown
-only as hints.
+dose, enoxaparin regimen, ibandronate route, opioid schedule) need an answer
+to produce automatic text; values found in the text are shown only as hints.
+All vitamins, minerals, and supplements are held 14 days (library 1.2.0).
 
 ### Dates
 
@@ -285,8 +276,8 @@ errors.
 
 - Bump `library_version` for any clinical change and add a `change_log` entry
   for it at the top (the validator checks they match). The version and the
-  file's SHA-256 are shown in the panel, printed on the packet, and saved in
-  the audit record, so each patient's plan records which rules produced it.
+  file's SHA-256 are shown in the panel and printed on the packet, so each
+  patient's plan records which rules produced it.
 - Every rule needs a `source` from `source_definitions`, with `source_pages`
   where they apply. These show in the panel.
 - `rules/preoperative_medication_rules.schema.json` documents every field.

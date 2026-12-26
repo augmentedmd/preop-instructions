@@ -162,7 +162,13 @@ legend+*{clear:both}
 .med-table thead th{background:var(--navy);color:var(--white);font-size:12.5px;letter-spacing:.02em;white-space:nowrap}
 .med-table td.small{font-size:13px;color:var(--text);min-width:16em}
 .med-table .warn-cell{color:#7A4B00;font-weight:700}
-.mr.decided{background:#F6FBF8}
+.mr.edited{background:#F6FBF8}
+.mr-class,.mr-sub{display:block;margin-top:2px;color:var(--muted);font-size:12.5px}
+.mr-print{min-width:18em}
+.mr-text{width:100%;min-height:72px;padding:6px 8px;border:2px solid var(--border);border-radius:8px;background:var(--white);color:var(--ink);font:inherit;font-size:14px;line-height:1.35;resize:vertical}
+.mr-text:focus-visible{border-color:var(--blue);outline-offset:1px}
+.mr td .badge{display:table;margin-top:4px}
+#med-notes{margin-top:16px}
 .mr-toggle{display:inline;padding:0;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .mr-toggle::before{content:"\25B8\00A0";display:inline-block;text-decoration:none}
 .mr-toggle[aria-expanded=true]::before{content:"\25BE\00A0"}
@@ -173,7 +179,6 @@ legend+*{clear:both}
 .act-continue{color:var(--green)}
 .badge{display:inline-block;padding:2px 8px;border-radius:var(--radius-pill);font-size:12px;font-weight:700;white-space:nowrap}
 .b-auto{background:var(--card);color:var(--navy);border:1px solid var(--border)}
-.b-clin{background:var(--green-bg);color:var(--green);border:1px solid #A8DCC5}
 .b-warn{background:#FFF6E5;color:#6B4200;border:1px solid #E9C98A}
 .b-alert{background:var(--alert-bg);color:var(--alert);border:1px solid var(--alert-border)}
 .b-pending{background:#F1F3F6;color:var(--muted)}
@@ -186,18 +191,9 @@ legend+*{clear:both}
 .md-rule{display:block;color:var(--muted)}
 .md-actions{display:flex;flex-wrap:wrap;gap:8px}
 .md-note{margin:6px 0 0;font-size:13.5px}
-.md-err{margin:6px 0 0;color:var(--alert);font-size:13.5px}
-.md-err:empty{display:none}
-.md-sub{grid-column:1/-1;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--white)}
-.md-sub>summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:32px;display:flex;align-items:center}
-.md-sub .field,.md-inputs .field{max-width:520px;margin-bottom:8px}
-.md-sub .field label,.md-inputs .field label{font-size:13.5px}
-.md-sub .field input,.md-sub .field select,.md-inputs .field input,.md-inputs .field select{font-size:15px;min-height:38px;padding:6px 8px}
-.med-finalize{display:grid;grid-template-columns:minmax(220px,320px) auto;gap:8px 20px;align-items:end;margin:24px 0 0;padding:16px 0 0;border-top:1px solid var(--border)}
-.med-finalize .field{margin:0}
-.med-finalize-actions{display:flex;flex-wrap:wrap;gap:10px}
-#med-finalize-reason{grid-column:1/-1}
-#med-finalize-reason .staff-notes{margin-top:4px}
+.md-inputs .field{max-width:520px;margin-bottom:8px}
+.md-inputs .field label{font-size:13.5px}
+.md-inputs .field input,.md-inputs .field select{font-size:15px;min-height:38px;padding:6px 8px}
 .med-cache{margin:16px 0 0;font-size:14px}
 .med-cache summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:32px}
 
@@ -321,7 +317,6 @@ legend+*{clear:both}
   .med-table td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
   .med-table td:empty{display:none}
   .med-table td.small{min-width:0}
-  .med-finalize{grid-template-columns:1fr}
   .md-panel{grid-template-columns:1fr;padding:12px}
 }
 @media(max-width:620px){

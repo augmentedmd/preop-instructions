@@ -32,7 +32,7 @@ test("detects invalid, contradictory, and duplicate rules", () => {
   assert.match(broken((l) => { l.combination_products[0].component_rule_ids.push("nope"); }), /unknown component rule nope/);
   assert.match(broken((l) => { l.precedence.insulin_nph = ["insulin_premixed"]; }), /circular precedence/);
   assert.match(broken((l) => { l.timing_conventions.hold_days_includes_procedure_day = "sometimes"; }), /must be true, false, or null/);
-  assert.match(broken((l) => { l.library_version = "1.2.0"; }), /newest entry is 1\.1\.0 but library_version is 1\.2\.0/);
+  assert.match(broken((l) => { l.library_version = "1.3.0"; }), /newest entry is 1\.2\.0 but library_version is 1\.3\.0/);
 });
 
 test("reports duplicate aliases as warnings", () => {

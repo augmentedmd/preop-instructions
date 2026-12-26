@@ -1,5 +1,6 @@
-// Patient-facing medication instructions built from evaluated medications and
-// clinician decisions. Only medications that need a change are included.
+// Patient-facing medication instructions built from evaluated medications,
+// with any text staff typed in place of the automatic wording. Only
+// medications that need a change are included.
 
 import { addDays, daysBetween, formatDate, formatInstant, plural, labWindow, fastingTimes } from "./schedule.js";
 
@@ -150,7 +151,46 @@ export function componentInstruction(name, comp, surgery, attrs = {}, manualLast
   return null;
 }
 
-// entries: [{ ev, decision }]. decision: { status, override, attrs, lastDoseDate }
+// Printed when a medication is not recognized or its rule needs a clinician's
+// judgment. Staff can replace it with their own text.
+export const ASK_PRESCRIBER = "Ask the doctor who prescribes this medicine what to do with it before surgery, and tell your surgery team.";
+
+// The automatic instructions for one medication, before any staff edit.
+// Returns { items: [{ section, slot, text, supplement }], staffFlags }.
+// Medicines with no change or no rule have no items.
+export function medicationItems(ev, decision, surgery) {
+  const d = decision || {};
+  const name = displayName(ev);
+  const out = { items: [], staffFlags: [] };
+  if (ev.group === "no_rule" || ev.group === "continue") return out;
+  if (ev.group === "unidentified" || ev.group === "review") {
+    out.items.push({ section: "special", slot: null, text: cap(name) + ": " + ASK_PRESCRIBER });
+    return out;
+  }
+  const comps = ev.governing ? ev.components.filter((c) => c.ruleId === ev.governing) : ev.components;
+  for (const comp of comps) {
+    const ins = componentInstruction(name, comp, surgery, d.attrs || {}, d.lastDoseDate || null);
+    if (!ins) continue;
+    for (const f of ins.staffFlags) if (f) out.staffFlags.push(f);
+    if (comp.rule.category.startsWith("insulin") && comp.resolution.spec.type === "while_npo") {
+      out.items.push({ section: "insulin", slot: null, text: "Do not take mealtime (rapid-acting) " + name + " while you are fasting before surgery. Follow your care team's instructions for correction doses." });
+      continue;
+    }
+    const supplement = SUPPLEMENT.test(comp.rule.category) && comp.resolution.action === "hold" && ins.section === "timeline";
+    const last = supplement ? (d.lastDoseDate || (comp.timing && comp.timing.lastDose && comp.timing.lastDose.date) || null) : null;
+    out.items.push({ section: ins.section, slot: ins.slot, text: ins.text, supplement, last, name });
+  }
+  return out;
+}
+
+// The text staff see (and can edit) for one medication.
+export function defaultText(ev, decision, surgery) {
+  return medicationItems(ev, decision, surgery).items.map((i) => i.text).join(" ");
+}
+
+// entries: [{ ev, decision }]. decision: { attrs, lastDoseDate, text }.
+// text null uses the automatic instructions; a string replaces them ("" leaves
+// the medicine out of the printed plan).
 export function buildPatientInstructions(entries, surgery) {
   const slots = new Map();
   const insulin = [];
@@ -165,50 +205,46 @@ export function buildPatientInstructions(entries, surgery) {
     if (!slots.has(sl.key)) slots.set(sl.key, { ...sl, items: [] });
     slots.get(sl.key).items.push({ text, key });
   };
+  const place = (item, text, key) => {
+    if (item && item.section === "insulin") insulin.push({ text, key });
+    else if (item && item.section === "timeline" && item.slot) addToSlot(item.slot, text, key);
+    else special.push({ text, key });
+  };
 
   for (const { ev, decision } of entries) {
     const d = decision || {};
     const name = displayName(ev);
-    const ov = d.override;
-    if (ov) {
-      if (ov.action === "continue" || ov.action === "no_change") continue;
-      if (ov.text) {
-        if (ov.date && surgery.date) addToSlot(slot(daysBetween(ov.date, surgery.date), ov.date, surgery.date, ""), cap(name) + ": " + ov.text, ev.key);
-        else special.push({ text: cap(name) + ": " + ov.text, key: ev.key });
-      }
-      if (ov.action === "custom") continue;
+    if (ev.group === "unidentified") {
+      const t = d.text == null ? cap(name) + ": " + ASK_PRESCRIBER : d.text.trim();
+      if (t) special.push({ text: t, key: ev.key });
+      continue;
     }
-    if (ev.group === "unidentified" || ev.group === "no_rule" || ev.group === "continue") continue;
-    if (ev.group === "review" && !(d.status === "approved" || d.status === "acknowledged")) continue;
-    if (ev.diabetes) diabetes = true;
+    if (ev.diabetes && ev.group !== "no_rule") diabetes = true;
+    const gen = medicationItems(ev, d, surgery);
+    for (const f of gen.staffFlags) staffFlags.push({ key: ev.key, name, text: f });
 
-    const comps = ev.governing ? ev.components.filter((c) => c.ruleId === ev.governing) : ev.components;
-    for (const comp of comps) {
-      const ins = componentInstruction(name, comp, surgery, d.attrs || {}, d.lastDoseDate || null);
-      if (!ins) continue;
-      for (const f of ins.staffFlags) if (f) staffFlags.push({ key: ev.key, name, text: f });
-      if (ins.section === "insulin") { insulin.push({ text: ins.text, key: ev.key }); continue; }
-      if (ins.section === "special") { special.push({ text: ins.text, key: ev.key }); continue; }
-      if (comp.rule.category.startsWith("insulin") && comp.resolution.spec.type === "while_npo") {
-        insulin.push({ text: "Do not take mealtime (rapid-acting) " + name + " while you are fasting before surgery. Follow your care team's instructions for correction doses.", key: ev.key });
-        continue;
+    if (d.text != null) {
+      const t = d.text.trim();
+      if (t) place(gen.items[0], t, ev.key);
+    } else {
+      for (const item of gen.items) {
+        if (item.supplement) {
+          const k = item.slot.key;
+          if (!supplements.has(k)) supplements.set(k, { slot: item.slot, names: [], keys: [], last: item.last });
+          supplements.get(k).names.push(item.name);
+          supplements.get(k).keys.push(ev.key);
+        } else {
+          place(item, item.text, ev.key);
+        }
       }
-      if (SUPPLEMENT.test(comp.rule.category) && comp.resolution.action === "hold") {
-        const k = ins.slot.key;
-        const last = d.lastDoseDate || (comp.timing && comp.timing.lastDose && comp.timing.lastDose.date) || null;
-        if (!supplements.has(k)) supplements.set(k, { slot: ins.slot, names: [], keys: [], last });
-        supplements.get(k).names.push(name);
-        supplements.get(k).keys.push(ev.key);
-        continue;
-      }
-      addToSlot(ins.slot, ins.text, ev.key);
     }
+    if (ev.group === "no_rule") continue;
     for (const lab of ev.labs) {
       const w = labWindow(lab, surgery);
       labs.push({ key: ev.key, text: lab.test + " blood test " + (w.calculable ? w.text.charAt(0).toLowerCase() + w.text.slice(1) : "within " + lab.within_hours_before_surgery + " hours before surgery") +
         ". The result must be " + (lab.operator === "<" ? "below " : lab.operator + " ") + lab.value + " (" + name + ")." });
     }
-    if (ev.fasting && !d.override) {
+    if (ev.fasting) {
       const f = fastingTimes(ev.fasting, surgery);
       if (!fasting) fasting = { ...f, meds: [name] };
       else fasting.meds.push(name);

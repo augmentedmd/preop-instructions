@@ -9,7 +9,7 @@
   // Only clinic-level fields are ever saved. Patient fields stay in the page.
   var CLINIC_FIELDS = ["clinic", "surgeon", "address", "phone", "afterhours", "clear", "food", "tz"];
   // Patient-specific fields cleared by "Start next patient".
-  var PATIENT_FIELDS = ["f-procedure", "f-patient", "f-facility", "f-date", "f-arrive", "f-start", "f-notes", "f-medlist", "f-reviewer",
+  var PATIENT_FIELDS = ["f-procedure", "f-patient", "f-facility", "f-date", "f-arrive", "f-start", "f-notes", "f-medlist",
     "f-clearance-other", "f-test-other", "f-clearance-due", "f-catheter-when", "f-catheter-other", "f-stent-when", "f-stent-other", "f-pharmacy"];
   var TUBES = ["catheter", "stent"];
 
@@ -160,10 +160,6 @@
 
   function para(str, s, className) {
     return el("p", className ? { className: className } : {}, [rich(str, s)]);
-  }
-
-  function note(children) {
-    return el("div", { className: "note" }, children);
   }
 
   // ---------- Form state ----------
@@ -386,9 +382,6 @@
     }
     var out = [para(text.intro, s)];
     var any = ins.timeline.length || ins.insulin.length || ins.labs.length || ins.special.length;
-    if (!m.finalized) {
-      out.push(note([el("p", {}, [el("strong", { text: "Draft: " }), "the medicine plan has not been finalized by a clinician. Do not give this packet to the patient yet."])]));
-    }
     if (!any) out.push(el("p", {}, [el("strong", { text: "None of your listed medicines need to be stopped or changed before surgery." })]));
     if (ins.timeline.length) {
       out.push(el("h4", { text: "When to stop or change your medicines" }));
@@ -468,7 +461,6 @@
     if (m.library.sha256) parts.push("SHA-256 " + m.library.sha256.slice(0, 16));
     if (m.library.status) parts.push(m.library.status);
     if (m.rxnormVersion) parts.push("RxNorm " + m.rxnormVersion);
-    parts.push(m.finalized ? "reviewed by " + m.finalized.by + " on " + new Date(m.finalized.at).toLocaleDateString("en-US") : "NOT FINALIZED");
     return el("p", { className: "pk-meds-meta", text: parts.join(" \u00B7 ") + "." });
   }
 
@@ -705,7 +697,7 @@
       var medReason = "";
       if (!m && hasList) medReason = "Loading the medication review…";
       else if (m && !m.loaded && hasList) medReason = m.error || "Loading the medication rules…";
-      else if (m && hasList && !m.finalized) medReason = "Finalize the medication review to print.";
+      else if (m && hasList && m.blockers.length) medReason = m.blockers[0];
       var unnamed = s.postopMeds.filter(function (x) { return !x.name; }).map(function (x) { return x.label.toLowerCase(); });
       if (!medReason && unnamed.length) medReason = "Enter the medication name for: " + unnamed.join(", ") + ".";
       $("print-btn").disabled = !p || !!medReason;
