@@ -32,7 +32,7 @@ window.PREOP_DATA = {
     // "What to expect > In the weeks before"
     before: [
       "You may need tests before surgery, like blood tests, a urine test, or an EKG (a heart test). Some people also need a visit with their primary care doctor or heart doctor.",
-      "Ask your care team which medicines to stop and when. Your plan is in the medicine table in this packet.",
+      "Your medicine plan is in the Medicines section of this packet. If anything is unclear, call {clinicPhone}.",
       "If you smoke or vape, try to stop now. Even a few days without smoking helps your body heal.",
       "Plan for an adult to drive you home and stay with you for the first 24 hours.",
       // TODO(physician-review): confirm the pre-op phone call workflow (timing, who calls).
@@ -80,114 +80,23 @@ window.PREOP_DATA = {
       ]
     },
 
+    // Medicine instructions come from the rules library (rules/) and the
+    // clinician-reviewed plan. Only general text lives here; it must not
+    // state hold intervals or doses.
     meds: {
-      bloodThinners: {
-        title: "Blood thinners",
-        intro: "Blood thinners raise the risk of bleeding during and after surgery. But stopping them can raise the risk of a blood clot, heart attack, or stroke.",
-        key: "Do not stop or change a blood thinner on your own. Your surgeon and the doctor who prescribes it will decide together if and when you stop it, and when to start it again.",
-        points: [
-          "Tell your surgeon right away if you have a heart stent, an artificial (mechanical) heart valve, or have had a blood clot or stroke, especially in the past year.",
-          "Your last dose and restart date are in the medicine plan in this packet. If they are blank, ask your care team."
-        ],
-        examples: [
-          "Warfarin (Coumadin, Jantoven)",
-          "Apixaban (Eliquis)",
-          "Rivaroxaban (Xarelto)",
-          "Dabigatran (Pradaxa)",
-          "Edoxaban (Savaysa)",
-          "Clopidogrel (Plavix)",
-          "Prasugrel (Effient)",
-          "Ticagrelor (Brilinta)",
-          "Cilostazol (Pletal)",
-          "Aspirin, including low-dose (81 mg) aspirin",
-          "Blood thinner shots, like enoxaparin (Lovenox)"
-        ]
-      },
-
-      glp1: {
-        // TODO(physician-review): based on the 2024 multisociety guidance on
-        // GLP-1 receptor agonists in the perioperative period (ASA, AGA,
-        // ASMBS, ISPOR, SAGES): most patients continue; consider a 24-hour
-        // clear-liquid diet and/or holding (weekly dose 1 week before, daily
-        // dose on the day of surgery) for higher-risk patients (dose
-        // escalation phase, higher doses, GI symptoms). Confirm the local
-        // anesthesia department's policy and whether it differs.
-        title: "GLP-1 medicines (for diabetes or weight loss)",
-        // Added to the fasting notes when this section is included.
-        fastingNote: "If you take a GLP-1 medicine (like Ozempic, Wegovy, Mounjaro, or Zepbound), your team may ask you to drink only clear liquids for the whole day before surgery. See the Medicines section.",
-        intro: "These medicines slow down how fast your stomach empties. Food can stay in your stomach longer, even when you follow the fasting rules.",
-        examples: [
-          "Semaglutide (Ozempic, Wegovy, Rybelsus)",
-          "Tirzepatide (Mounjaro, Zepbound)",
-          "Dulaglutide (Trulicity)",
-          "Liraglutide (Victoza, Saxenda)",
-          "Exenatide (Byetta, Bydureon BCise)"
-        ],
-        points: [
-          "Tell your surgery team that you take one, and your dose. Tell them if you started it or raised the dose in the past few months.",
-          "Most people can keep taking it. Do not stop it on your own, especially if you take it for diabetes.",
-          "Your team may ask you to drink only clear liquids for the 24 hours before surgery.",
-          "Some people are asked to skip a dose: the weekly shot in the week before surgery, or the daily pill or shot on the day of surgery. Your team will tell you if this is right for you.",
-          "Call {clinicPhone} before surgery if you have nausea, throwing up, belly pain, bloating, or constipation. Tell the team on the day of surgery too. Your surgery may need to be moved for your safety."
-        ]
-      },
-
-      diabetes: {
-        title: "Diabetes medicines",
-        points: [
-          "Check your blood sugar when you wake up on the day of surgery. Bring your meter with you.",
-          // TODO(physician-review): confirm hypoglycemia instructions while fasting
-          // (4 oz clear juice even inside the clear-liquid cutoff, then call).
-          "If your sugar is low (under 70) or you feel shaky or sweaty, drink 4 ounces (half a cup) of clear apple juice, even if you are fasting. Check again in 15 minutes and call {clinicPhone}. Tell the team when you arrive.",
-          // TODO(physician-review): insulin dose adjustment (commonly ~75-80% of
-          // long-acting/basal the evening before, hold prandial while NPO) — confirm
-          // local protocol. Pump settings per endocrine/anesthesia.
-          "Insulin: your team will tell you how much to take. Many people take a smaller dose of long-acting insulin the night before surgery, and skip mealtime insulin while not eating. If you use an insulin pump, ask what setting to use.",
-          // TODO(physician-review): confirm holding metformin and other oral agents (e.g., sulfonylureas) the morning of surgery.
-          "Metformin and most other diabetes pills: usually do not take them on the morning of surgery.",
-          // TODO(physician-review): per FDA labeling, stop canagliflozin,
-          // dapagliflozin, empagliflozin at least 3 days and ertugliflozin at
-          // least 4 days before scheduled surgery. Confirm local protocol.
-          "SGLT2 pills usually must be stopped 3 days before surgery (4 days for ertugliflozin). This lowers the risk of a serious problem called ketoacidosis. Some people take these for heart failure or kidney disease. The same rule applies."
-        ],
-        examples: [
-          "SGLT2 pills: canagliflozin (Invokana), dapagliflozin (Farxiga), empagliflozin (Jardiance), ertugliflozin (Steglatro), and combination pills that contain them (like Synjardy, Xigduo XR, Glyxambi, and Invokamet)"
-        ]
-      },
-
-      supplements: {
-        title: "Vitamins, herbs, and supplements",
-        points: [
-          // TODO(physician-review): 7 days used here; some practices use 14 days. Plain vitamins and minerals are continued until the day before.
-          "Stop herbs and supplements 7 days before surgery, unless your team tells you otherwise. Some of them raise the risk of bleeding.",
-          "Plain vitamins and minerals, like a multivitamin, vitamin D, or calcium, are OK until the day before surgery.",
-          "Tell your team about any weight-loss pills or diet products you take.",
-          "Tell your team if you use marijuana (cannabis) or CBD, in any form."
-        ],
-        examples: [
-          "Fish oil (omega-3), vitamin E, garlic pills, ginkgo, ginseng, turmeric, and St. John's wort"
-        ]
-      },
-
-      painRelievers: {
-        title: "Pain relievers",
-        points: [
-          // TODO(physician-review): confirm NSAID hold interval (7 days used here) and whether it applies to all procedures listed.
-          "Stop NSAID pain relievers 7 days before surgery, unless your surgeon says otherwise. These include ibuprofen (Advil, Motrin), naproxen (Aleve), meloxicam (Mobic), and diclofenac (Voltaren pills).",
-          "Acetaminophen (Tylenol) is OK to take.",
-          "If a doctor told you to take aspirin for your heart, do not stop it on your own. Ask your surgeon and the doctor who prescribed it."
-        ]
-      },
-
-      everyday: {
-        title: "Your other daily medicines",
-        points: [
-          "Most heart, blood pressure, thyroid, seizure, breathing, and mood medicines are taken on the morning of surgery with a small sip of water. Your team will tell you which ones.",
-          // TODO(physician-review): confirm guidance on holding ACE inhibitors/ARBs and diuretics the morning of surgery.
-          "Some blood pressure pills and water pills are often skipped on the morning of surgery. Examples: lisinopril, losartan, and furosemide (Lasix). Ask your team.",
-          "Use your inhalers as usual on the morning of surgery, and bring them with you."
-        ]
-      }
+      intro: "Some medicines must be stopped or changed before surgery. Your care team checked your medicine list and made the plan below. Follow it unless your surgeon or the doctor who prescribes a medicine tells you otherwise.",
+      points: [
+        "Do not make other changes to your medicines on your own.",
+        "For medicines not listed in this plan, follow your usual schedule unless your care team tells you otherwise. Take any morning pills with a small sip of water.",
+        "Tell your care team if you start, stop, or change any medicine, vitamin, or supplement before surgery."
+      ],
+      noList: "Your care team will go over your medicines with you. Write the plan in the table below and bring this packet on the day of surgery.",
+      diabetes: [
+        "Check your blood sugar when you wake up on the day of surgery. Bring your meter with you.",
+        // TODO(physician-review): confirm hypoglycemia instructions while fasting
+        // (4 oz clear juice even inside the clear-liquid cutoff, then call).
+        "If your sugar is low (under 70) or you feel shaky or sweaty, drink 4 ounces (half a cup) of clear apple juice, even if you are fasting. Check again in 15 minutes and call {clinicPhone}. Tell the team when you arrive."
+      ]
     },
 
     bring: [
@@ -258,15 +167,10 @@ window.PREOP_DATA = {
       //   name / aka / summary: shown at the top of the packet
       //   facts: the four "at a glance" boxes
       //   before, day: added to the shared "What to expect" lists
-      //   bleedingRisk: "low" or "high"; sets blood thinner timing in medications.js
-      //     TODO(physician-review): confirm each level. OR cystoscopy, prostate
-      //     biopsy, and ureteroscopy are "low"; the rest are "high".
-      //   bloodThinnersNote: optional line under "Blood thinners"
       //   bowelPrep: null, or { intro, steps } (staff can leave it out)
       //   bring, dayOf, after, callAfter, er: added to the shared lists
       slug: "cystoscopy-or",
       category: "bladder",
-      bleedingRisk: "low",
       name: "Cystoscopy in the operating room",
       aka: "May include: bladder biopsy, retrograde pyelogram (kidney X-ray), or placing or removing a stent",
       summary: "Your doctor uses a camera to look inside your bladder and urethra while you are asleep or sedated. Other steps may be done at the same time, like taking a small tissue sample (biopsy), taking X-ray pictures of the kidneys, or placing or removing a stent.",
@@ -285,7 +189,6 @@ window.PREOP_DATA = {
         "You may need to pee before you go home.",
         "If a stent was placed, you will be told how and when it will be removed."
       ],
-      bloodThinnersNote: "Your surgeon will tell you if you need to stop. This depends on what is being done. For example, a biopsy has more risk of bleeding.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -303,7 +206,6 @@ window.PREOP_DATA = {
     {
       slug: "turbt",
       category: "bladder",
-      bleedingRisk: "high",
       name: "TURBT (bladder tumor removal)",
       aka: "Also called: transurethral resection of bladder tumor",
       summary: "Your surgeon removes a growth (tumor) from the inside of your bladder. A special camera is passed through the urethra, so no cuts are made on your skin. The tissue is sent to a lab to be checked.",
@@ -324,7 +226,6 @@ window.PREOP_DATA = {
         "Your surgeon may put a medicine into your bladder right after surgery to lower the chance that the tumor comes back. It stays in for about 1 hour, then it is drained.",
         "Your team will tell you when and how you will get your lab results, usually at a follow-up visit."
       ],
-      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -348,7 +249,6 @@ window.PREOP_DATA = {
     {
       slug: "turp-holep",
       category: "prostate",
-      bleedingRisk: "high",
       name: "TURP or HoLEP (prostate surgery to help you pee)",
       aka: "Also called: transurethral resection of the prostate, holmium laser enucleation of the prostate",
       summary: "Your surgeon removes the part of the prostate that blocks the flow of urine. This is done through the urethra with a camera, so no cuts are made on your skin. TURP uses an electric wire loop. HoLEP uses a laser.",
@@ -368,8 +268,6 @@ window.PREOP_DATA = {
         "Your bladder may be rinsed with fluid through the catheter for a while after surgery. This helps keep blood clots from forming.",
         "The tissue that is removed is sent to a lab to be checked."
       ],
-      // TODO(physician-review): confirm blood thinner wording; some surgeons perform HoLEP on continued anticoagulation/antiplatelet therapy.
-      bloodThinnersNote: "Your surgeon will tell you whether to stop your blood thinner. Some people having HoLEP can keep taking certain blood thinners. Only your surgeon can decide this.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -393,7 +291,6 @@ window.PREOP_DATA = {
     {
       slug: "prostate-biopsy",
       category: "prostate",
-      bleedingRisk: "low",
       name: "Prostate biopsy",
       aka: "Also called: transrectal biopsy, transperineal biopsy, MRI fusion biopsy",
       summary: "Your doctor takes small samples of the prostate with a thin needle, using ultrasound (and sometimes an MRI) as a guide. The samples are checked for cancer. This biopsy is done while you are sedated or asleep. The needle goes in either through the skin between the scrotum and anus (transperineal) or through the wall of the rectum (transrectal).",
@@ -418,8 +315,6 @@ window.PREOP_DATA = {
         "You may be given an antibiotic before the biopsy. Take it exactly as directed.",
         "Your team will tell you how and when you will get your results."
       ],
-      // TODO(physician-review): confirm antithrombotic management for prostate biopsy (e.g., whether low-dose aspirin is continued).
-      bloodThinnersNote: "Blood thinners are often stopped before a biopsy. Some people may keep taking low-dose aspirin. Your surgeon and the doctor who prescribes your blood thinner will decide.",
       bowelPrep: {
         // TODO(physician-review): confirm enema use (typically transrectal only), timing, and type. Sodium phosphate enemas may be avoided in patients with kidney disease.
         intro: "Some people are asked to clean out the rectum before the biopsy. This is usually for a transrectal biopsy. Follow your team's instructions.",
@@ -453,7 +348,6 @@ window.PREOP_DATA = {
     {
       slug: "robotic-prostatectomy",
       category: "prostate",
-      bleedingRisk: "high",
       name: "Robotic prostatectomy (prostate removal)",
       aka: "Also called: robotic-assisted radical prostatectomy, RALP",
       summary: "Your surgeon removes the prostate and the seminal vesicles to treat prostate cancer. It is done through several small cuts in your belly, using a robotic system that your surgeon controls. Nearby lymph nodes may also be removed.",
@@ -478,7 +372,6 @@ window.PREOP_DATA = {
         "Your shoulders may hurt from the gas used to fill your belly during surgery. This goes away in a few days.",
         "You will be asked to get up and walk the evening of surgery."
       ],
-      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: {
         // TODO(physician-review): bowel prep before robotic prostatectomy varies by surgeon (none vs. clear-liquid diet the day before vs. enema). Confirm.
         intro: "Some surgeons ask for a bowel prep before this surgery, and some do not. Follow your surgeon's instructions.",
@@ -517,7 +410,6 @@ window.PREOP_DATA = {
     {
       slug: "ureteroscopy",
       category: "kidney",
-      bleedingRisk: "low",
       name: "Ureteroscopy with stent (kidney stone surgery)",
       aka: "Also called: URS, laser lithotripsy, ureteral stent",
       summary: "Your surgeon passes a thin camera through the urethra and bladder, up into the ureter (the tube that drains the kidney) or the kidney. Stones are broken up with a laser and removed. No cuts are made on your skin. A temporary tube called a stent is often left in to help urine drain while you heal.",
@@ -560,7 +452,6 @@ window.PREOP_DATA = {
     {
       slug: "pcnl",
       category: "kidney",
-      bleedingRisk: "high",
       name: "PCNL (kidney stone surgery through the back)",
       aka: "Also called: percutaneous nephrolithotomy, \"perc\"",
       summary: "Your surgeon removes large kidney stones through a small cut in your back or side. A tube is placed into the kidney, and a camera is used to break up and remove the stones.",
@@ -582,7 +473,6 @@ window.PREOP_DATA = {
         "You may wake up with one or more tubes: a tube from your back that drains urine into a bag (nephrostomy tube), a stent, or a catheter in your bladder. These are often removed in 1 to 2 days, but some people go home with one.",
         "You may have an X-ray or CT scan after surgery to check for any stone pieces left behind."
       ],
-      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       bowelPrep: null,
       bring: [],
       dayOf: [],
@@ -605,7 +495,6 @@ window.PREOP_DATA = {
     {
       slug: "nephrectomy",
       category: "kidney",
-      bleedingRisk: "high",
       name: "Robotic or laparoscopic kidney surgery (nephrectomy or partial nephrectomy)",
       aka: "Also called: radical nephrectomy, partial nephrectomy, kidney removal",
       summary: "Your surgeon removes the whole kidney (nephrectomy) or only the part with a tumor (partial nephrectomy). This is done through several small cuts in your belly or side, often using a robotic system that your surgeon controls.",
@@ -624,7 +513,6 @@ window.PREOP_DATA = {
         "Your shoulders may hurt from the gas used to fill your belly during surgery. This goes away in a few days.",
         "You will be asked to get up and walk the day of or the day after surgery."
       ],
-      bloodThinnersNote: "Blood thinners are usually stopped before this surgery, but only with the OK of your surgeon and the doctor who prescribes them.",
       // TODO(physician-review): bowel prep intentionally omitted (not routinely used). Add one here if your practice uses it.
       bowelPrep: null,
       bring: [],

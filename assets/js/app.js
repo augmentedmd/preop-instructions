@@ -2,36 +2,12 @@
   "use strict";
 
   var DATA = window.PREOP_DATA;
-  var MEDS = window.PREOP_MEDS || { rules: {}, drugs: [] };
   var CLINIC = window.PREOP_CLINIC || {};
   var ASA_MIN = { clear: 2, light: 6, heavy: 8 };
   var MAX_LEN = 160;
-  var MAX_MEDS = 40;
   var STORAGE_KEY = "preop-builder-clinic";
   // Only clinic-level fields are ever saved. Patient fields stay in the page.
-  var CLINIC_FIELDS = ["clinic", "surgeon", "phone", "afterhours", "location", "clear", "food", "glp1"];
-  var ACTIONS = {
-    stop: "Stop",
-    skip: "Skip surgery morning",
-    lower: "Lower dose",
-    take: "Keep taking",
-    ask: "Ask"
-  };
-  var KIND_ACTION = { stop: "stop", dayBefore: "stop", skipMorning: "skip", reduce: "lower", take: "take", ask: "ask" };
-  // Staff edits to the suggested plan, keyed by medicine line and field. Cleared with the patient.
-  var medEdits = {};
-  var MED_ORDER = ["bloodThinners", "glp1", "diabetes", "supplements", "painRelievers", "everyday"];
-  // Staff-facing checkbox labels. Case meds start unchecked; general sections start checked.
-  var CASE_MEDS = {
-    bloodThinners: "Blood thinner (anticoagulant or antiplatelet, including aspirin)",
-    glp1: "GLP-1 medicine (e.g., Ozempic, Wegovy, Mounjaro, Zepbound)",
-    diabetes: "Diabetes medicine (insulin or pills, including SGLT2)"
-  };
-  var GENERAL_MEDS = {
-    supplements: "Vitamins, herbs, and supplements",
-    painRelievers: "Pain relievers (stop NSAIDs)",
-    everyday: "Other daily medicines (heart, blood pressure, inhalers)"
-  };
+  var CLINIC_FIELDS = ["clinic", "surgeon", "phone", "afterhours", "location", "clear", "food", "tz"];
 
   function $(id) { return document.getElementById(id); }
 
@@ -92,154 +68,6 @@
   function longDate(iso) {
     var d = parseDate(iso);
     return d ? d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "";
-  }
-
-  function shortDate(d, daysBefore) {
-    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysBefore);
-    return x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  }
-
-  // ---------- Medication rules ----------
-
-  function normalize(str) {
-    return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  }
-
-  var RULE_ORDER = Object.keys(MEDS.rules);
-  var TERMS = [];
-  MEDS.drugs.forEach(function (d) {
-    d.names.forEach(function (name) {
-      var term = normalize(name);
-      if (term) TERMS.push({ term: term, name: name, cls: d.cls });
-    });
-  });
-
-  function splitMedList(text) {
-    var lines = String(text || "").split(/\r?\n|;/).map(function (l) { return clean(l, 80); }).filter(Boolean);
-    if (lines.length === 1 && lines[0].indexOf(",") !== -1) {
-      lines = lines[0].split(",").map(function (l) { return clean(l, 80); }).filter(Boolean);
-    }
-    return lines.slice(0, MAX_MEDS);
-  }
-
-  function matchMed(line) {
-    var hay = " " + normalize(line) + " ";
-    var found = [];
-    TERMS.forEach(function (t) {
-      var needle = " " + t.term + " ";
-      var at = hay.indexOf(needle);
-      while (at !== -1) {
-        found.push({ start: at, end: at + needle.length, t: t });
-        at = hay.indexOf(needle, at + 1);
-      }
-    });
-    found = found.filter(function (a) {
-      return !found.some(function (b) {
-        return b !== a && b.start <= a.start && b.end >= a.end && (b.end - b.start) > (a.end - a.start);
-      });
-    });
-    found.sort(function (a, b) { return RULE_ORDER.indexOf(a.t.cls) - RULE_ORDER.indexOf(b.t.cls); });
-    return found.length ? found[0].t : null;
-  }
-
-  function resolveRule(cls, ctx) {
-    var base = MEDS.rules[cls];
-    var rule = {};
-    Object.keys(base).forEach(function (k) { rule[k] = base[k]; });
-    var over = (base.byRisk && base.byRisk[ctx.risk]) || {};
-    if (ctx.glp1 === "hold" && base.byGlp1 && base.byGlp1.hold) over = base.byGlp1.hold;
-    Object.keys(over).forEach(function (k) { rule[k] = over[k]; });
-    return rule;
-  }
-
-  function ruleDays(rule, ctx) {
-    var d = ctx.kidney && rule.daysKidney ? rule.daysKidney : rule.days;
-    return typeof d === "object" && d ? d[ctx.risk] : d;
-  }
-
-  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
-
-  // Suggested plan for one medicine line. Text is written to the patient.
-  function suggestPlan(line, ctx) {
-    var match = matchMed(line);
-    if (!match) {
-      return {
-        line: line, recognized: false, label: "Not recognized", action: "ask",
-        detail: "Ask your surgery team what to do with this medicine before surgery.",
-        lastDose: "", restart: "", staff: ["Not in the medicine list. Set the plan by hand or ask the surgeon."]
-      };
-    }
-    var rule = resolveRule(match.cls, ctx);
-    var date = ctx.date;
-    var plan = {
-      line: line, recognized: true, matched: match.name, label: rule.label, section: rule.section,
-      action: KIND_ACTION[rule.kind] || "ask", staff: (rule.staff || []).slice()
-    };
-    var n = ruleDays(rule, ctx);
-    switch (rule.kind) {
-      case "stop":
-        if (rule.weekly) {
-          plan.detail = rule.detail || "Skip your weekly dose in the " + plural(n, "day") + " before surgery.";
-          plan.lastDose = date ? "No later than " + shortDate(date, n) : "At least " + plural(n, "day") + " before surgery";
-        } else {
-          plan.detail = rule.detail || "Stop " + plural(n, "day") + " before surgery.";
-          plan.lastDose = date ? shortDate(date, n + 1) : plural(n + 1, "day") + " before surgery";
-        }
-        plan.restart = rule.restart || "When your surgeon says it is OK";
-        break;
-      case "dayBefore":
-        plan.detail = rule.detail || "Take your last dose on the morning of the day before surgery.";
-        plan.lastDose = "Morning of " + (date ? shortDate(date, 1) : "the day before surgery");
-        plan.restart = rule.restart || "When your surgeon says it is OK";
-        break;
-      case "skipMorning":
-        plan.detail = rule.detail || "Take it as usual until the day before. Do not take it on the morning of surgery.";
-        plan.lastDose = "The day before surgery" + (date ? " (" + shortDate(date, 1) + ")" : "");
-        plan.restart = rule.restart || "After surgery, as usual";
-        break;
-      case "reduce":
-        plan.detail = rule.detail || "Take a smaller dose the night before surgery.";
-        plan.lastDose = "Night before" + (date ? " (" + shortDate(date, 1) + ")" : "") + ": ____ units";
-        plan.restart = rule.restart || "Your usual dose, when you are eating normally";
-        break;
-      case "take":
-        plan.detail = rule.detail || "Keep taking it. If you take it in the morning, take it on the morning of surgery with a small sip of water.";
-        plan.lastDose = "Take as usual";
-        plan.restart = rule.restart || "Keep taking as usual";
-        break;
-      default:
-        plan.detail = rule.detail || "Ask the doctor who prescribes it what to do before surgery.";
-        plan.lastDose = "";
-        plan.restart = rule.restart || "";
-    }
-    return plan;
-  }
-
-  function medContext() {
-    var p = currentProcedure();
-    return {
-      risk: (p && p.bleedingRisk) || "high",
-      hasProcedure: !!p,
-      date: parseDate($("f-date").value),
-      kidney: $("f-kidney").checked,
-      glp1: $("f-glp1").value === "hold" ? "hold" : "continue"
-    };
-  }
-
-  function editKey(line, field) { return normalize(line) + "|" + field; }
-
-  function edited(line, field, value) {
-    var k = editKey(line, field);
-    return Object.prototype.hasOwnProperty.call(medEdits, k) ? medEdits[k] : value;
-  }
-
-  function medPlans() {
-    var ctx = medContext();
-    return splitMedList($("f-medlist").value).map(function (line) {
-      var plan = suggestPlan(line, ctx);
-      ["action", "detail", "lastDose", "restart"].forEach(function (f) { plan[f] = edited(line, f, plan[f]); });
-      return plan;
-    });
   }
 
   function currentProcedure() {
@@ -352,9 +180,6 @@
     var arrive = $("f-arrive").value;
     var arrivalMinutes = parseTime(arrive);
 
-    var medPlan = medPlans();
-    var detected = medPlan.map(function (m) { return m.section; });
-
     return {
       slug: $("f-procedure").value,
       patientName: fieldValue("f-patient", 80),
@@ -369,13 +194,8 @@
       fasting: { clear: clear, light: light, heavy: Math.max(heavy, light), countFrom: f.countFrom || "arrival" },
       feverF: CLINIC.feverF || 101,
       feverC: CLINIC.feverC || 38.3,
-      meds: MED_ORDER.filter(function (name) {
-        var box = document.querySelector('input[name="med"][value="' + name + '"]');
-        return detected.indexOf(name) !== -1 || (box && box.checked);
-      }),
-      detectedMeds: detected,
+      medState: window.PreopMeds ? window.PreopMeds.state() : null,
       bowelPrep: $("f-bowel").checked,
-      medPlan: medPlan,
       notes: String($("f-notes").value || "").slice(0, 2000).trim()
     };
   }
@@ -413,66 +233,78 @@
     }));
   }
 
-  function renderMedPlan(s) {
-    var out = [el("h4", { text: "My medicine plan" })];
-    out.push(para(s.medPlan.length
-      ? "Your care team made this plan for your medicines. Follow it unless your surgeon or the doctor who prescribes the medicine tells you otherwise. Bring this packet on the day of surgery."
-      : "Fill this in with your care team. Bring this packet with you on the day of surgery.", s));
+  function medList(items, s) {
+    return el("ul", {}, items.map(function (i) { return el("li", {}, [rich(i.text, s)]); }));
+  }
+
+  function blankMedTable() {
     var body = el("tbody");
-    s.medPlan.forEach(function (m) {
-      body.appendChild(el("tr", { className: "act-" + m.action }, [
-        el("td", { className: "med-name", text: m.line }),
-        el("td", {}, [el("span", { className: "act", text: ACTIONS[m.action] || "Ask" }), m.detail ? el("span", { className: "act-detail", text: m.detail }) : null]),
-        el("td", {}, [m.lastDose ? document.createTextNode(m.lastDose) : blank("last dose, blank to fill in")]),
-        el("td", {}, [m.restart ? document.createTextNode(m.restart) : blank("restart, blank to fill in")])
-      ]));
-    });
-    var blanks = Math.max(2, 4 - s.medPlan.length);
-    for (var i = 0; i < blanks; i++) body.appendChild(el("tr", { className: "empty" }, [el("td"), el("td"), el("td"), el("td")]));
-    out.push(el("table", { className: "med-plan" }, [
+    for (var i = 0; i < 4; i++) body.appendChild(el("tr", { className: "empty" }, [el("td"), el("td"), el("td")]));
+    return el("table", { className: "med-plan" }, [
       el("caption", { className: "sr-only", text: "My medicine plan" }),
       el("thead", {}, [el("tr", {}, [
         el("th", { scope: "col", text: "Medicine" }),
         el("th", { scope: "col", text: "What to do" }),
-        el("th", { scope: "col", text: "Last dose before surgery" }),
-        el("th", { scope: "col", text: "When to start again" })
+        el("th", { scope: "col", text: "Last dose before surgery" })
       ])]),
       body
-    ]));
-    return out;
+    ]);
   }
 
-  function renderMeds(p, s) {
-    var meds = DATA.shared.meds;
-    var out = [para("Some medicines must be stopped or changed before surgery. Others must be taken as usual.", s)];
-    out = out.concat(renderMedPlan(s));
-
-    s.meds.forEach(function (name) {
-      var block = meds[name];
-      if (!block) return;
-      out.push(el("h4", { text: block.title }));
-      if (block.intro) out.push(para(block.intro, s));
-      if (block.key) out.push(note([el("p", {}, [el("strong", {}, [rich(block.key, s)])])]));
-      if (name === "bloodThinners" && p.bloodThinnersNote) {
-        out.push(el("p", {}, [el("strong", { text: "For this procedure: " }), rich(p.bloodThinnersNote, s)]));
-      }
-      if (block.examples && block.examples.length > 3) {
-        out.push(el("p", { className: "ex-label", text: "Examples:" }));
-        out.push(list(block.examples, s, "ex-list"));
-      }
-      if (block.points) out.push(list(block.points, s));
-      if (block.examples && block.examples.length <= 3) {
-        block.examples.forEach(function (e) {
-          out.push(el("p", { className: "examples" }, [el("strong", { text: "Examples: " }), rich(e, s)]));
-        });
-      }
-    });
+  // Medicine instructions come from the reviewed plan (assets/js/meds/).
+  function renderMeds(s) {
+    var text = DATA.shared.meds;
+    var m = s.medState;
+    var ins = m && m.instructions;
+    if (!m || !m.hasList || !ins) {
+      return [para(text.noList, s), el("h4", { text: "My medicine plan" }), blankMedTable()];
+    }
+    var out = [para(text.intro, s)];
+    var any = ins.timeline.length || ins.insulin.length || ins.labs.length || ins.special.length;
+    if (!m.finalized) {
+      out.push(note([el("p", {}, [el("strong", { text: "Draft: " }), "the medicine plan has not been finalized by a clinician. Do not give this packet to the patient yet."])]));
+    }
+    if (!any) out.push(el("p", {}, [el("strong", { text: "None of your listed medicines need to be stopped or changed before surgery." })]));
+    if (ins.timeline.length) {
+      out.push(el("h4", { text: "When to stop or change your medicines" }));
+      out.push(el("ol", { className: "med-timeline" }, ins.timeline.map(function (slot) {
+        return el("li", {}, [
+          el("p", { className: "mt-when" }, [el("strong", { text: slot.label }), slot.sub ? el("span", { className: "mt-date", text: slot.sub }) : null]),
+          medList(slot.items, s)
+        ]);
+      })));
+    }
+    if (ins.insulin.length) {
+      out.push(el("h4", { text: "Insulin" }));
+      out.push(medList(ins.insulin, s));
+    }
+    if (m.diabetes && text.diabetes) out.push(list(text.diabetes, s));
+    if (ins.fasting) {
+      out.push(el("h4", { text: "GLP-1 medicine: special fasting rules" }));
+      out.push(para("See the Eating and drinking section. These rules replace the usual times there.", s));
+    }
+    if (ins.labs.length) {
+      out.push(el("h4", { text: "Blood tests" }));
+      out.push(medList(ins.labs, s));
+    }
+    if (ins.special.length) {
+      out.push(el("h4", { text: "Special instructions about your medicines" }));
+      out.push(medList(ins.special, s));
+    }
+    out.push(list(text.points, s));
     return out;
   }
 
   function renderFasting(s) {
     var f = DATA.shared.fasting;
     var out = [para(f.intro, s)];
+    var glp1 = s.medState && s.medState.instructions && s.medState.instructions.fasting;
+    if (glp1) {
+      out.push(el("div", { className: "note glp1-box" }, [
+        el("p", {}, [el("strong", { text: "Because of your GLP-1 medicine, follow these stricter rules. They replace the times in the table below." })]),
+        el("ul", {}, glp1.text.map(function (t) { return el("li", { text: t }); }))
+      ]));
+    }
     var fromArrival = s.fasting.countFrom === "arrival";
     var anchor = fromArrival ? " hours before you arrive" : " hours before your procedure starts";
     var arrival = fromArrival ? s.arrivalMinutes : null;
@@ -500,9 +332,19 @@
     if (arrival !== null) out.push(para("These clock times are counted back from your arrival time of {arrivalTime}.", s));
 
     var notes = f.notes.slice();
-    if (s.meds.indexOf("glp1") !== -1 && DATA.shared.meds.glp1.fastingNote) notes.push(DATA.shared.meds.glp1.fastingNote);
     out.push(list(notes, s));
     return out;
+  }
+
+  function medFooter(s) {
+    var m = s.medState;
+    if (!m || !m.hasList || !m.library) return null;
+    var parts = ["Medicine plan: rules library " + m.library.version];
+    if (m.library.sha256) parts.push("SHA-256 " + m.library.sha256.slice(0, 16));
+    if (m.library.status) parts.push(m.library.status);
+    if (m.rxnormVersion) parts.push("RxNorm " + m.rxnormVersion);
+    parts.push(m.finalized ? "reviewed by " + m.finalized.by + " on " + new Date(m.finalized.at).toLocaleDateString("en-US") : "NOT FINALIZED");
+    return el("p", { className: "pk-meds-meta", text: parts.join(" \u00B7 ") + "." });
   }
 
   function renderPacket(s) {
@@ -550,7 +392,7 @@
       el("h4", { text: "On the day of your procedure" }),
       list(shared.day.concat(p.day || []), s)
     ]]);
-    sections.push(["medicines", "Medicines", renderMeds(p, s)]);
+    sections.push(["medicines", "Medicines", renderMeds(s)]);
     sections.push(["fasting", "Eating and drinking", renderFasting(s)]);
     if (p.bowelPrep && s.bowelPrep) {
       sections.push(["bowel-prep", "Bowel prep", [para(p.bowelPrep.intro, s), list(p.bowelPrep.steps, s)]]);
@@ -584,7 +426,8 @@
     var today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     root.appendChild(el("footer", { className: "pk-foot" }, [
       el("p", { text: "Prepared " + today + (s.clinicName ? " by " + s.clinicName : "") + ". General information only; your care team's instructions take precedence. In an emergency, call 911." +
-        (DATA.lastReviewed ? " Content last reviewed " + DATA.lastReviewed + "." : "") })
+        (DATA.lastReviewed ? " Content last reviewed " + DATA.lastReviewed + "." : "") }),
+      medFooter(s)
     ]));
   }
 
@@ -603,77 +446,10 @@
     } catch (e) { /* storage unavailable; nothing to do */ }
   }
 
-  function reviewInput(plan, field, label, idx, maxlength) {
-    var id = "m" + idx + "-" + field;
-    var input = el("input", { type: "text", id: id, maxlength: String(maxlength || 160), "data-line": plan.line, "data-field": field });
-    input.value = plan[field] || "";
-    return el("div", { className: "field" }, [el("label", { for: id, text: label }), input]);
-  }
-
-  function renderMedReview() {
-    var box = $("med-review");
-    box.textContent = "";
-    var ctx = medContext();
-    var plans = medPlans();
-    $("risk-note").textContent = plans.length
-      ? (ctx.hasProcedure
-        ? "Blood thinner timing uses this procedure's bleeding risk: " + ctx.risk + "."
-        : "Choose a procedure. Until then, blood thinner timing assumes high bleeding risk.")
-      : "";
-    $("reviewed-field").hidden = !plans.length;
-    if (!plans.length) return;
-    box.appendChild(el("p", { className: "hint", text: "Suggestions only. Check each one and edit anything that does not fit this patient. Staff notes are not printed." }));
-    if (!ctx.date) {
-      box.appendChild(el("p", { className: "staff-warn", text: "Add the surgery date to print calendar dates for last doses." }));
-    }
-    var list = el("ul", { className: "med-items" });
-    box.appendChild(list);
-    plans.forEach(function (plan, i) {
-      var idx = i + 1;
-      var select = el("select", { id: "m" + idx + "-action", "data-line": plan.line, "data-field": "action" });
-      Object.keys(ACTIONS).forEach(function (k) {
-        var opt = el("option", { value: k, text: ACTIONS[k] });
-        if (k === plan.action) opt.selected = true;
-        select.appendChild(opt);
-      });
-      var item = el("li", { className: "med-item act-" + plan.action + (plan.recognized ? "" : " unknown") }, [
-        el("div", { className: "med-item-head" }, [
-          el("span", { className: "med-item-name", text: plan.line }),
-          el("span", { className: "med-item-match", text: plan.recognized ? plan.label + " (matched \u201C" + plan.matched + "\u201D)" : "Not recognized" })
-        ]),
-        el("div", { className: "field" }, [el("label", { for: "m" + idx + "-action", text: "Action" }), select]),
-        reviewInput(plan, "detail", "What to do", idx, 240),
-        el("div", { className: "field-row" }, [
-          reviewInput(plan, "lastDose", "Last dose", idx, 80),
-          reviewInput(plan, "restart", "Restart", idx, 120)
-        ]),
-        plan.staff.length ? el("ul", { className: "staff-notes", "aria-label": "Staff notes (not printed)" }, plan.staff.map(function (t) {
-          return el("li", { text: t });
-        })) : null
-      ]);
-      list.appendChild(item);
-    });
-  }
-
-  function syncMedChecks(detected) {
-    document.querySelectorAll('input[name="med"]').forEach(function (b) {
-      var found = detected.indexOf(b.value) !== -1;
-      b.disabled = found;
-      if (found) b.checked = true;
-      b.parentNode.classList.toggle("detected", found);
-    });
-  }
-
   function resetPatient() {
-    ["f-procedure", "f-patient", "f-date", "f-arrive", "f-notes", "f-medlist"].forEach(function (id) { $(id).value = ""; });
-    medEdits = {};
-    $("f-kidney").checked = false;
-    $("f-med-reviewed").checked = false;
-    document.querySelectorAll('input[name="med"]').forEach(function (b) {
-      b.disabled = false;
-      b.checked = b.getAttribute("data-default") === "on";
-    });
+    ["f-procedure", "f-patient", "f-date", "f-arrive", "f-start", "f-notes", "f-medlist", "f-reviewer"].forEach(function (id) { $(id).value = ""; });
     $("f-bowel").checked = true;
+    if (window.PreopMeds) window.PreopMeds.reset();
   }
 
   function initBuilder() {
@@ -686,58 +462,41 @@
       select.appendChild(group);
     });
 
-    function addChecks(containerId, labels, checked) {
-      Object.keys(labels).forEach(function (name) {
-        if (!DATA.shared.meds[name]) return;
-        var attrs = { type: "checkbox", name: "med", value: name, "data-default": checked ? "on" : "off" };
-        if (checked) attrs.checked = "checked";
-        $(containerId).appendChild(el("label", { className: "check" }, [el("input", attrs), el("span", { text: labels[name] })]));
-      });
-    }
-    addChecks("case-meds", CASE_MEDS, false);
-    addChecks("general-meds", GENERAL_MEDS, true);
-
     var defaults = {
       clinic: CLINIC.clinicName, surgeon: CLINIC.surgeonName, phone: CLINIC.clinicPhone,
       afterhours: CLINIC.afterHoursPhone, location: CLINIC.location, clear: "", food: "",
-      glp1: CLINIC.glp1Policy === "hold" ? "hold" : "continue"
+      tz: CLINIC.timeZone || ""
     };
     var saved = loadSaved();
     $("f-remember").checked = saved !== null;
     CLINIC_FIELDS.forEach(function (k) {
       var v = saved && saved[k] != null ? saved[k] : defaults[k];
+      // The medication module fills in the time zone list, then applies this.
+      if (k === "tz") { if (v) $("f-tz").setAttribute("data-want", v); return; }
       if (v) $("f-" + k).value = v;
     });
 
     var form = $("builder");
-    // Changing any of these can change the suggested medicine plan, so the review must be redone.
-    var PLAN_INPUTS = ["f-medlist", "f-procedure", "f-date", "f-kidney", "f-glp1"];
     function update(e) {
       var target = e && e.target;
       if (e && e.type === "change" && (target.id === "f-clear" || target.id === "f-food") && target.value !== "") {
         var min = target.id === "f-clear" ? ASA_MIN.clear : ASA_MIN.light;
         target.value = hours(target.value, min, min);
       }
-      if (target && target.getAttribute("data-field")) {
-        medEdits[editKey(target.getAttribute("data-line"), target.getAttribute("data-field"))] = clean(target.value, 240);
-        if (target.getAttribute("data-field") === "action") {
-          var item = target.closest(".med-item");
-          item.className = item.className.replace(/\bact-\w+/, "act-" + target.value);
-        }
-      } else if (!target || PLAN_INPUTS.indexOf(target.id) !== -1) {
-        if (target) $("f-med-reviewed").checked = false;
-        renderMedReview();
-      }
       var s = readForm();
       var p = currentProcedure();
-      syncMedChecks(s.detectedMeds);
       $("bowel-field").hidden = !(p && p.bowelPrep);
-      if (target && (CLINIC_FIELDS.indexOf(target.id.replace(/^f-/, "")) !== -1 || target.id === "f-remember")) saveClinic();
+      if (target && target.id && (CLINIC_FIELDS.indexOf(target.id.replace(/^f-/, "")) !== -1 || target.id === "f-remember")) saveClinic();
       document.title = (p ? "Pre-op packet: " + p.name : "Pre-op packet builder") + " | AugmentedMD";
       renderPacket(s);
-      var needsReview = s.medPlan.length > 0 && !$("f-med-reviewed").checked;
-      $("print-btn").disabled = !p || needsReview;
-      $("print-reason").textContent = !p ? "Choose a procedure to print." : needsReview ? "Check the medicine plan and confirm it to print." : "";
+      var m = s.medState;
+      var hasList = !!$("f-medlist").value.trim();
+      var medReason = "";
+      if (!m && hasList) medReason = "Loading the medication review…";
+      else if (m && !m.loaded && hasList) medReason = m.error || "Loading the medication rules…";
+      else if (m && hasList && !m.finalized) medReason = "Finalize the medication review to print.";
+      $("print-btn").disabled = !p || !!medReason;
+      $("print-reason").textContent = !p ? "Choose a procedure to print." : medReason;
     }
     form.addEventListener("input", update);
     form.addEventListener("change", update);
@@ -749,6 +508,7 @@
       $("f-procedure").focus();
     });
     $("print-btn").addEventListener("click", function () { window.print(); });
+    document.addEventListener("preop-meds-change", function () { update(); });
 
     update();
   }
