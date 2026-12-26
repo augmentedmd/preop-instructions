@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Make a Personalized Link | Pre-op Instructions | AugmentedMD</title>
+  <meta name="description" content="Build a personalized pre-op instructions link with your clinic's name, phone number, and arrival time to text or email to a patient.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%232055A1'/%3E%3Ctext x='20' y='27' text-anchor='middle' font-family='Arial,sans-serif' font-size='22' font-weight='700' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body data-page="clinic">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="brand-bar"></div>
+  <header class="header">
+    <a class="brand" href="index.html" data-carry>
+      <img class="brand-logo" src="assets/augmentedmd-logo.svg" width="295" height="42" alt="AugmentedMD">
+      <span class="brand-product">Pre-op Instructions</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="index.html#procedures" data-carry>Procedures</a>
+      <a href="clinic-link.html" data-carry aria-current="page">For clinics</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <p class="eyebrow">For clinics and care teams</p>
+      <h1>Make a <em>personalized link</em>.</h1>
+      <p class="sub">Fill in your clinic's details and the patient's procedure. Copy the link and text or email it to the patient. Their instructions will show your phone number, surgeon, and arrival time.</p>
+    </section>
+
+    <aside class="disclaimer" aria-label="Privacy">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <p><strong>Do not put patient names, dates of birth, record numbers, or other identifiers in a link.</strong> Everything here stays in your browser; nothing is sent or saved. Links can be seen by anyone who has them.</p>
+    </aside>
+
+    <section class="panel form-card" aria-labelledby="form-title">
+      <h2 id="form-title">Link details</h2>
+      <form id="link-form" novalidate>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="f-procedure">Procedure</label>
+            <select id="f-procedure">
+              <option value="">Let the patient choose (procedure list)</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>Clinic</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-clinic">Clinic name</label>
+              <input id="f-clinic" type="text" maxlength="120" autocomplete="organization">
+            </div>
+            <div class="field">
+              <label for="f-surgeon">Surgeon</label>
+              <input id="f-surgeon" type="text" maxlength="120" placeholder="Dr. Jane Smith">
+            </div>
+            <div class="field">
+              <label for="f-phone">Office phone</label>
+              <input id="f-phone" type="tel" maxlength="40" autocomplete="tel">
+            </div>
+            <div class="field">
+              <label for="f-afterhours">After-hours phone</label>
+              <input id="f-afterhours" type="tel" maxlength="40">
+              <span class="hint">Leave blank to use the office phone.</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Procedure day</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-date">Date</label>
+              <input id="f-date" type="text" maxlength="60" placeholder="Tuesday, March 3">
+            </div>
+            <div class="field">
+              <label for="f-arrive">Arrival time</label>
+              <input id="f-arrive" type="text" maxlength="20" placeholder="6:30 AM">
+              <span class="hint">Used to show the clock time to stop eating and drinking.</span>
+            </div>
+            <div class="field full">
+              <label for="f-location">Where to go</label>
+              <input id="f-location" type="text" maxlength="120" placeholder="Main Hospital, 2nd floor surgery check-in">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Fasting (optional)</legend>
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-clear">Clear liquids until (hours before arrival)</label>
+              <input id="f-clear" type="number" min="2" max="24" step="0.5" inputmode="decimal" placeholder="2">
+              <span class="hint">Minimum 2. Leave blank for the default.</span>
+            </div>
+            <div class="field">
+              <label for="f-food">Light meal until (hours before arrival)</label>
+              <input id="f-food" type="number" min="6" max="24" step="0.5" inputmode="decimal" placeholder="6">
+              <span class="hint">Minimum 6. Leave blank for the default.</span>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="output">
+        <div class="field">
+          <label for="link-output">Patient link</label>
+          <textarea id="link-output" readonly></textarea>
+        </div>
+        <div class="output-actions">
+          <button type="button" class="btn btn-primary" data-copy="link-output">Copy link</button>
+          <a class="btn" id="open-link" href="index.html" target="_blank" rel="noopener">Preview</a>
+          <span class="status" id="copy-status" role="status" aria-live="polite"></span>
+        </div>
+        <div class="field spaced">
+          <label for="message-output">Text message</label>
+          <textarea id="message-output" readonly></textarea>
+        </div>
+        <div class="output-actions">
+          <button type="button" class="btn" data-copy="message-output">Copy text message</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <div class="footer-brand">AugmentedMD</div>
+      <p class="footer-note">General information only. Not medical advice. Your own care team's instructions take precedence. In an emergency, call 911.</p>
+    </div>
+    <div class="footer-links">
+      <a href="https://augmentedmd.tools/" rel="noopener noreferrer">AugmentedMD</a>
+      <a href="index.html" data-carry>Procedures</a>
+      <a href="https://github.com/augmentedmd/preop-instructions" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+
+  <script src="assets/js/clinic-config.js"></script>
+  <script src="assets/js/procedures.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
