@@ -1,7 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "library_version": "1.1.0",
+  "library_version": "1.2.0",
   "change_log": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-26",
+      "changes": [
+        "Supplements (practice decision): every vitamin, mineral, and supplement is held 14 days; there is no medically necessary exception. The supplement_indication conditional key is removed, and the calcium, magnesium, iron, zinc, potassium, other mineral, and valerian rules are now plain 14-day holds (previously conditional with review).",
+        "Renal impairment and complex cardiovascular or thrombotic conditions are no longer referenced (practice decision: those patients are not sent through this workflow). Removed from scope, general_rules, and matching_contract.limitations; apixaban, rivaroxaban, edoxaban, dabigatran, and fondaparinux instruction text no longer mentions renal function. Hold intervals are unchanged."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-26",
@@ -14,7 +22,9 @@
     {
       "version": "1.0.0",
       "date": "2026-12-26",
-      "changes": ["Initial library from the uploaded bundle."]
+      "changes": [
+        "Initial library from the uploaded bundle."
+      ]
     }
   ],
   "timing_conventions": {
@@ -24,7 +34,7 @@
   "title": "Preoperative medication hold and review rules",
   "status": "DRAFT_CLINICAL_VALIDATION_REQUIRED",
   "language": "en-US",
-  "scope": "Routine adult elective surgery, normal renal function, high procedural bleeding risk; no neuraxial anesthesia. Complex cardiovascular/thrombotic conditions and known renal impairment are outside scope.",
+  "scope": "Routine adult elective surgery, high procedural bleeding risk; no neuraxial anesthesia.",
   "source_definitions": {
     "mshs_123": "Mount Sinai Health System Policy 123, last reviewed 2025-04-11, GLP-1 appendix 2026-04; page numbers refer to uploaded 29-page PDF.",
     "practice_selected": "User-selected practice default or adaptation; not necessarily identical to Mount Sinai.",
@@ -38,20 +48,18 @@
     "match_policy": "Return all distinct matching rules after product/formulation precedence. For known combinations retain component rules and review flags. Do not automatically select the longest hold when an essential component or a conditional/review rule is involved.",
     "clinical_review": "All proposed_supplemental rules require clinical validation before use. A requires_review flag means patient-specific review even after policy validation.",
     "hold_days": "Calendar/day-based instructions as stated in source; not automatically converted to hours. GLP-1 > intervals are literal, include procedure day; do not round to >=.",
-    "limitations": "Not an exhaustive drug dictionary. Brand aliases are curated, not independently verified against current RxNorm/FDA labels. Do not infer normal renal function from missing data. No patient-specific decision or restart schedule is generated."
+    "limitations": "Not an exhaustive drug dictionary. Brand aliases are curated, not independently verified against current RxNorm/FDA labels. No patient-specific decision or restart schedule is generated."
   },
   "general_rules": [
     "Unlisted medications default to continuation only after medication reconciliation and eligibility confirmation; unmatched strings must not be automatically cleared.",
-    "All nonessential supplements held 14 days; medically necessary replacement needs review.",
+    "All supplements held 14 days.",
     "Combination products: apply most restrictive applicable instruction only if no essential component would be interrupted.",
     "Type 1 diabetes: never completely withhold basal insulin. Day-of-surgery glucose for all diabetes patients.",
-    "Notify anesthesia if hold or fasting requirements not met.",
-    "Known renal impairment or out-of-scope conditions require individualized review."
+    "Notify anesthesia if hold or fasting requirements not met."
   ],
   "conditional_keys": {
     "aspirin_strength": "81 mg continue; 325 mg reduce to 81 mg 7 days before; other/unknown review.",
     "enoxaparin_frequency": "Confirm therapeutic regimen; once daily 50% morning day before, twice daily hold evening day before.",
-    "supplement_indication": "Nonessential 14-day hold; medically necessary replacement review.",
     "ibandronate_route": "Oral hold morning of surgery; injection not subject to oral hold.",
     "opioid_schedule": "Chronic scheduled baseline continue; usual PRN breakthrough hold day of surgery."
   },
@@ -125,7 +133,7 @@
       "source": "mshs_123",
       "requires_review": false,
       "hold_days": 2,
-      "instructions": "Hold 2 days before surgery under the normal renal function / high procedural bleeding risk default.",
+      "instructions": "Hold 2 days before surgery.",
       "source_pages": [
         10
       ]
@@ -143,7 +151,7 @@
       "source": "mshs_123",
       "requires_review": false,
       "hold_days": 2,
-      "instructions": "Hold 2 days before surgery under the normal renal function / high procedural bleeding risk default.",
+      "instructions": "Hold 2 days before surgery.",
       "source_pages": [
         10
       ]
@@ -162,7 +170,7 @@
       "source": "mshs_123",
       "requires_review": false,
       "hold_days": 2,
-      "instructions": "Hold 2 days before surgery under the normal renal function / high procedural bleeding risk default.",
+      "instructions": "Hold 2 days before surgery.",
       "source_pages": [
         10
       ]
@@ -182,7 +190,7 @@
       "source": "mshs_123",
       "requires_review": false,
       "hold_days": 2,
-      "instructions": "Hold 2 days before surgery under the normal renal function / high procedural bleeding risk default.",
+      "instructions": "Hold 2 days before surgery.",
       "source_pages": [
         10
       ]
@@ -255,7 +263,7 @@
       "source": "mshs_123",
       "requires_review": true,
       "hold_days": 3,
-      "instructions": "Hold 3 days for therapeutic dosing and normal renal function. Confirm indication/dose; prophylactic regimens are outside this protocol.",
+      "instructions": "Hold 3 days for therapeutic dosing. Confirm indication/dose; prophylactic regimens are outside this protocol.",
       "source_pages": [
         11
       ]
@@ -4896,7 +4904,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_a",
@@ -4913,7 +4921,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_b",
@@ -4952,7 +4960,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_c",
@@ -4970,7 +4978,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_d",
@@ -4990,7 +4998,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_e",
@@ -5007,7 +5015,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "vitamin_k",
@@ -5025,7 +5033,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "fish_oil",
@@ -5046,7 +5054,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "coq10",
@@ -5063,7 +5071,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "herbal_garlic",
@@ -5081,7 +5089,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "herbal_ginkgo",
@@ -5098,7 +5106,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "herbal_ginseng",
@@ -5115,7 +5123,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "herbal_turmeric",
@@ -5131,7 +5139,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "herbal_ginger",
@@ -5147,7 +5155,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "joint_supplement",
@@ -5166,7 +5174,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "saw_palmetto",
@@ -5181,7 +5189,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "st_johns_wort",
@@ -5199,7 +5207,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "echinacea",
@@ -5212,7 +5220,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "kava",
@@ -5227,7 +5235,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "ashwagandha",
@@ -5242,7 +5250,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "elderberry",
@@ -5259,7 +5267,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "melatonin",
@@ -5272,7 +5280,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "creatine",
@@ -5287,7 +5295,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "fiber_supplement",
@@ -5311,7 +5319,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "probiotic",
@@ -5332,7 +5340,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "collagen",
@@ -5348,7 +5356,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "amino_acid_supplement",
@@ -5369,7 +5377,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "other_herbal",
@@ -5393,7 +5401,7 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "other_supplements",
@@ -5434,11 +5442,11 @@
       "source": "practice_selected",
       "requires_review": false,
       "hold_days": 14,
-      "instructions": "Hold all nonessential vitamins and supplements 14 days. If medically necessary prescribed replacement or other prescription use, obtain individualized instructions."
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_calcium",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "calcium supplement",
       "brand_names": [
         "Caltrate",
@@ -5450,16 +5458,15 @@
         "calcium"
       ],
       "regex": "(?<![a-z0-9])(?:calcium[\\s\\-/]+supplement|calcium[\\s\\-/]+carbonate|calcium[\\s\\-/]+citrate|caltrate|citracal|calcium)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_magnesium",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "magnesium supplement",
       "brand_names": [
         "Mag-Ox",
@@ -5473,16 +5480,15 @@
         "magnesium"
       ],
       "regex": "(?<![a-z0-9])(?:magnesium[\\s\\-/]+supplement|magnesium[\\s\\-/]+glycinate|magnesium[\\s\\-/]+chloride|magnesium[\\s\\-/]+citrate|magnesium[\\s\\-/]+oxide|magnesium|slow[\\s\\-/]+mag|mag[\\s\\-/]+ox)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_iron",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "iron supplement",
       "brand_names": [
         "Feosol",
@@ -5496,16 +5502,15 @@
         "iron"
       ],
       "regex": "(?<![a-z0-9])(?:ferrous[\\s\\-/]+gluconate|ferrous[\\s\\-/]+fumarate|ferrous[\\s\\-/]+sulfate|iron[\\s\\-/]+supplement|fer[\\s\\-/]+in[\\s\\-/]+sol|slow[\\s\\-/]+fe|feosol|iron)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_zinc",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "zinc supplement",
       "brand_names": [],
       "other_aliases": [
@@ -5515,16 +5520,15 @@
         "zinc"
       ],
       "regex": "(?<![a-z0-9])(?:zinc[\\s\\-/]+picolinate|zinc[\\s\\-/]+supplement|zinc[\\s\\-/]+gluconate|zinc[\\s\\-/]+sulfate|zinc)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_potassium",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "potassium supplement",
       "brand_names": [
         "Klor-Con",
@@ -5538,16 +5542,15 @@
         "potassium"
       ],
       "regex": "(?<![a-z0-9])(?:potassium[\\s\\-/]+supplement|potassium[\\s\\-/]+chloride|potassium[\\s\\-/]+citrate|potassium|klor[\\s\\-/]+con|urocit[\\s\\-/]+k|micro[\\s\\-/]+k|k[\\s\\-/]+dur)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "mineral_other",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "mineral supplement",
       "brand_names": [],
       "other_aliases": [
@@ -5559,28 +5562,26 @@
         "electrolyte supplement"
       ],
       "regex": "(?<![a-z0-9])(?:electrolyte[\\s\\-/]+supplement|manganese[\\s\\-/]+supplement|chromium[\\s\\-/]+picolinate|mineral[\\s\\-/]+supplement|copper[\\s\\-/]+supplement|iodine[\\s\\-/]+supplement|selenium)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "valerian",
-      "category": "supplement_review",
+      "category": "supplement",
       "generic_name": "valerian root",
       "brand_names": [],
       "other_aliases": [
         "valerian"
       ],
       "regex": "(?<![a-z0-9])(?:valerian[\\s\\-/]+root|valerian)(?![a-z0-9])",
-      "action": "conditional",
+      "action": "hold",
       "source": "practice_selected",
-      "requires_review": true,
-      "instructions": "Hold 14 days if nonessential supplement. Confirm indication; medically necessary replacement or chronic valerian use requires individualized instructions.",
-      "conditional_key": "supplement_indication",
-      "conditional_hold_days": 14
+      "requires_review": false,
+      "hold_days": 14,
+      "instructions": "Hold all vitamins, minerals, and supplements 14 days."
     },
     {
       "id": "icosapent",

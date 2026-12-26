@@ -1,19 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setup, offlineFetch, library, SURGERY } from "./helpers.mjs";
-import { buildPatientInstructions, displayName } from "../assets/js/meds/instructions.js";
+import { buildPatientInstructions, defaultText, displayName, ASK_PRESCRIBER } from "../assets/js/meds/instructions.js";
 
 const { identifier, engine } = setup({ fetch: offlineFetch() });
-const ctx = { surgery: SURGERY, scope: {} };
+const ctx = { surgery: SURGERY };
 
 async function plan(items) {
   const entries = [];
-  for (const [text, attrs = {}, decision = { status: "automated" }] of items) {
+  for (const [text, attrs = {}, decision = { text: null }] of items) {
     const ev = engine.evaluate(await identifier.identify({ text }), attrs, ctx);
     entries.push({ ev, decision: { ...decision, attrs } });
   }
   return buildPatientInstructions(entries, SURGERY);
 }
+
+// Identified by RxNorm, but no rule in the library applies.
+const NO_RULE = { key: "atorvastatin", normalized: "atorvastatin 40 mg", original: "atorvastatin 40 mg", status: "identified_no_rule", ruleIds: [], reviewReasons: [], genericNames: ["atorvastatin"] };
 
 const flat = (p) => p.timeline.map((s) => s.label + ": " + s.items.map((i) => i.text).join(" | "));
 
@@ -53,34 +56,46 @@ test("an undefined timing convention prints the relative instruction and raises 
   lib.timing_conventions.hold_days_includes_procedure_day = null;
   const s = setup({ fetch: offlineFetch(), lib });
   const ev = s.engine.evaluate(await s.identifier.identify({ text: "Plavix 75 mg" }), {}, ctx);
-  const p = buildPatientInstructions([{ ev, decision: { status: "automated", attrs: {} } }], SURGERY);
+  const p = buildPatientInstructions([{ ev, decision: { text: null, attrs: {} } }], SURGERY);
   assert.match(flat(p)[0], /5 days before surgery: Stop clopidogrel \(Plavix\) 5 days before surgery\./);
   assert.match(p.staffFlags[0].text, /does not say whether the day of surgery counts/);
 });
 
-test("a clinician-set last dose date replaces the relative instruction", async () => {
-  const p = await plan([["Plavix 75 mg", {}, { status: "approved", lastDoseDate: "2027-02-27" }]]);
+test("an entered last dose date replaces the relative instruction", async () => {
+  const p = await plan([["Plavix 75 mg", {}, { text: null, lastDoseDate: "2027-02-27" }]]);
   assert.equal(flat(p)[0], "4 days before surgery: Stop clopidogrel (Plavix). Take your last dose on Saturday, February 27.");
   assert.deepEqual(p.staffFlags.map((f) => f.text), ["Last-dose date entered by clinician."]);
 });
 
-test("review items print only after approval; unidentified items only as acknowledged text", async () => {
-  const unapproved = await plan([["Soliqua 100/33"], ["aspirin 81 mg"], ["Zzqvort 10 mg"]]);
-  assert.equal(unapproved.timeline.length + unapproved.insulin.length + unapproved.special.length, 0);
-  const acked = await plan([["Zzqvort 10 mg", {}, { status: "acknowledged", override: { action: "custom", text: "Ask your prescriber.", reason: "r" } }]]);
-  assert.deepEqual(acked.special.map((s) => s.text), ["Zzqvort 10 mg: Ask your prescriber."]);
+test("review and unrecognized items print the ask-your-prescriber text, never nothing", async () => {
+  const p = await plan([["Soliqua 100/33"], ["aspirin 81 mg"], ["Zzqvort 10 mg"]]);
+  assert.equal(p.timeline.length + p.insulin.length, 0);
+  assert.equal(p.special.length, 3);
+  for (const s of p.special) assert.ok(s.text.endsWith(ASK_PRESCRIBER), s.text);
+  assert.ok(p.special.some((s) => s.text.startsWith("Zzqvort 10 mg: ")));
 });
 
 test("medicines that need no change do not appear", async () => {
-  const p = await plan([["aspirin 81 mg", { aspirinDose: "81" }], ["atorvastatin 40 mg"], ["oxycodone 5 mg", { opioidSchedule: "scheduled" }]]);
-  assert.equal(p.timeline.length + p.insulin.length + p.special.length + p.labs.length, 0);
+  const p = await plan([["aspirin 81 mg", { aspirinDose: "81" }], ["oxycodone 5 mg", { opioidSchedule: "scheduled" }]]);
+  const noRule = buildPatientInstructions([{ ev: engine.evaluate(NO_RULE, {}, ctx), decision: { attrs: {} } }], SURGERY);
+  for (const x of [p, noRule]) assert.equal(x.timeline.length + x.insulin.length + x.special.length + x.labs.length, 0);
 });
 
-test("overrides: continue removes the item; custom text with a date lands in the timeline", async () => {
-  const cont = await plan([["Plavix 75 mg", {}, { status: "overridden", override: { action: "continue", reason: "stent" } }]]);
-  assert.equal(cont.timeline.length, 0);
-  const custom = await plan([["Plavix 75 mg", {}, { status: "overridden", override: { action: "custom", text: "Take your last dose on Feb 26.", date: "2027-02-26", reason: "surgeon" } }]]);
-  assert.match(flat(custom)[0], /^6 days before surgery: Clopidogrel \(Plavix\): Take your last dose on Feb 26\./);
+test("edited text replaces the automatic text in the same place; empty text leaves the medicine out", async () => {
+  const custom = await plan([["Plavix 75 mg", {}, { text: "Stop Plavix after your Thursday dose." }]]);
+  assert.equal(flat(custom)[0], "5 days before surgery: Stop Plavix after your Thursday dose.");
+  const gone = await plan([["Plavix 75 mg", {}, { text: "  " }], ["Zzqvort 10 mg", {}, { text: "" }]]);
+  assert.equal(gone.timeline.length + gone.special.length, 0);
+  const unknown = await plan([["Zzqvort 10 mg", {}, { text: "Keep taking Zzqvort as usual." }]]);
+  assert.deepEqual(unknown.special.map((s) => s.text), ["Keep taking Zzqvort as usual."]);
+  const noRule = buildPatientInstructions([{ ev: engine.evaluate(NO_RULE, {}, ctx), decision: { attrs: {}, text: "Take atorvastatin the night before." } }], SURGERY);
+  assert.deepEqual(noRule.special.map((s) => s.text), ["Take atorvastatin the night before."]);
+});
+
+test("the editable default text matches what prints", async () => {
+  const ev = engine.evaluate(await identifier.identify({ text: "Plavix 75 mg" }), {}, ctx);
+  assert.equal(defaultText(ev, { attrs: {} }, SURGERY), "Stop clopidogrel (Plavix). Take your last dose on Friday, February 26.");
+  assert.equal(defaultText(engine.evaluate(NO_RULE, {}, ctx), { attrs: {} }, SURGERY), "");
 });
 
 test("generic entries are not given an arbitrary brand", async () => {

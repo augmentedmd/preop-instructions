@@ -4,7 +4,7 @@ import { setup, offlineFetch, SURGERY } from "./helpers.mjs";
 
 // Offline identification (regex library only) keeps these tests about the rules.
 const { identifier, engine } = setup({ fetch: offlineFetch() });
-const ctx = { surgery: SURGERY, scope: {} };
+const ctx = { surgery: SURGERY };
 const evaluate = async (text, attrs = {}, c = ctx) => engine.evaluate(await identifier.identify({ text }), attrs, c);
 
 test("combinations use the most restrictive ingredient when every ingredient is a hold", async () => {
@@ -55,10 +55,12 @@ test("all supplements are held 14 days", async () => {
   const mvi = await evaluate("multivitamin daily");
   assert.equal(mvi.group, "hold");
   assert.equal(mvi.components[0].resolution.spec.n, 14);
-  const mag = await evaluate("magnesium oxide 400 mg", { supplementIndication: "nonessential" });
-  assert.equal(mag.group, "hold");
-  assert.equal(mag.components[0].resolution.spec.n, 14);
-  assert.equal((await evaluate("potassium chloride 20 mEq", { supplementIndication: "necessary" })).group, "review");
+  for (const text of ["magnesium oxide 400 mg", "potassium chloride 20 mEq", "ferrous sulfate 325 mg", "valerian root"]) {
+    const ev = await evaluate(text);
+    assert.equal(ev.group, "hold", text);
+    assert.equal(ev.components[0].resolution.spec.n, 14, text);
+    assert.equal(ev.needsInput.length, 0, text);
+  }
 });
 
 test("warfarin carries the INR requirement", async () => {
@@ -78,11 +80,6 @@ test("basal insulin is a dose adjustment within the library's range", async () =
   const ev = await evaluate("insulin glargine 30 units");
   assert.equal(ev.group, "dose_adjust");
   assert.deepEqual(ev.components[0].resolution.dosePercentRange, [60, 80]);
-});
-
-test("renal impairment and out-of-scope conditions send matched medicines to review", async () => {
-  assert.equal((await evaluate("Eliquis 5 mg", {}, { surgery: SURGERY, scope: { renalImpairment: true } })).group, "review");
-  assert.equal((await evaluate("Plavix 75 mg", {}, { surgery: SURGERY, scope: { outOfScope: true } })).group, "review");
 });
 
 test("essential medicines in a record are not auto-held", async () => {

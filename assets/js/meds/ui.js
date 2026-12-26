@@ -1,5 +1,5 @@
-// Staff medication review: identification, grouped recommendations,
-// clinician corrections and overrides, and finalization. Publishes its state
+// Staff medication review: identification, grouped recommendations, and the
+// text that prints for each medication, which staff can edit. Publishes its state
 // to the packet renderer (app.js) through window.PreopMeds and the
 // "preop-meds-change" event. Nothing patient-level is stored.
 
@@ -10,7 +10,7 @@ import { RxNormClient } from "./rxnorm-client.js";
 import { RxNormCache, createStore } from "./rxnorm-cache.js";
 import { MedicationIdentifier, STATUS } from "./identify.js";
 import { RulesEngine, GROUPS } from "./rules-engine.js";
-import { buildPatientInstructions, displayName } from "./instructions.js";
+import { buildPatientInstructions, defaultText, displayName } from "./instructions.js";
 import { identifierRisk } from "./privacy.js";
 import { formatDate } from "./schedule.js";
 
@@ -30,7 +30,7 @@ const state = {
   loaded: false, error: null, library: null, sha256: null, validation: null,
   rxnormVersion: null, rxnormOnline: null,
   entries: new Map(), order: [], checking: false, checkedText: null,
-  finalized: null, evaluations: [], instructions: null
+  evaluations: [], instructions: null
 };
 let matcher, engine, identifier, cache, client;
 
@@ -62,10 +62,6 @@ function surgery() {
   return { date: $("f-date").value || null, time: ($("f-start") && $("f-start").value) || null, tz };
 }
 
-function scope() {
-  return { renalImpairment: !!($("f-renal") && $("f-renal").checked), outOfScope: !!($("f-outscope") && $("f-outscope").checked) };
-}
-
 function splitLines(text) {
   let lines = String(text || "").split(/\r?\n|;/).map((l) => l.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
   if (lines.length === 1 && lines[0].includes(",") && !/\d,\d/.test(lines[0])) lines = lines[0].split(",").map((l) => l.trim()).filter(Boolean);
@@ -78,8 +74,6 @@ async function sha256(text) {
     return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
   } catch (e) { return null; }
 }
-
-function unfinalize() { state.finalized = null; }
 
 function emit() { document.dispatchEvent(new CustomEvent("preop-meds-change")); }
 
@@ -100,14 +94,13 @@ async function checkMedications() {
     if (!existing || existing.privacy !== risk) {
       state.entries.set(key, {
         key, line, privacy: risk, ident: null, pending: true, attrs: {}, selectedRuleIds: null,
-        decision: { status: "automated" }, lastDoseDate: null
+        text: null, lastDoseDate: null
       });
     }
   }
   for (const k of Array.from(state.entries.keys())) if (!keys.includes(k)) state.entries.delete(k);
   state.order = keys;
   state.checkedText = text;
-  unfinalize();
   const pending = keys.map((k) => state.entries.get(k)).filter((e) => e.pending);
   if (!pending.length) { render(); return; }
   state.checking = true;
@@ -134,8 +127,7 @@ async function checkMedications() {
 async function reidentify(entry) {
   entry.pending = true;
   entry.selectedRuleIds = null;
-  entry.decision = { status: "automated" };
-  unfinalize();
+  entry.text = null;
   render();
   entry.ident = await identifier.identify({ text: entry.line }, { offline: !!entry.privacy });
   entry.pending = false;
@@ -155,54 +147,45 @@ function effectiveIdent(entry) {
 }
 
 function evaluateAll() {
-  const ctx = { surgery: surgery(), scope: scope() };
+  const ctx = { surgery: surgery() };
   state.evaluations = state.order.map((k) => state.entries.get(k)).filter((e) => e && e.ident).map((entry) => {
     const ev = engine.evaluate(effectiveIdent(entry), entry.attrs, ctx);
     if (entry.selectedRuleIds) ev.notes.unshift("Formulation or rule chosen by clinician.");
     return { entry, ev };
   });
   state.instructions = buildPatientInstructions(state.evaluations.map(({ entry, ev }) => ({
-    ev, decision: { ...entry.decision, attrs: entry.attrs, lastDoseDate: entry.lastDoseDate }
+    ev, decision: decisionFor(entry)
   })), ctx.surgery);
 }
 
-function printable(ev) {
-  const comps = ev.governing ? ev.components.filter((c) => c.ruleId === ev.governing) : ev.components;
-  if (!comps.length) return false;
-  if (!ev.governing && ev.components.length > 1) return false;
-  return comps.every((c) => !c.resolution.needsInput && ["hold", "abstain", "dose_adjust", "continue"].includes(c.resolution.action));
+function decisionFor(entry) {
+  return { attrs: entry.attrs, lastDoseDate: entry.lastDoseDate, text: entry.text };
 }
 
+// Only conditions that would print a stale plan block printing.
 function blockers() {
   const out = [];
   if (!state.loaded) out.push(state.error ? "The medication rules could not be loaded." : "Loading medication rules…");
-  const text = $("f-medlist").value.trim();
-  if (!text) return out;
+  if (!$("f-medlist").value.trim()) return out;
   if (state.checking) out.push("Checking medications…");
   else if (state.checkedText !== $("f-medlist").value) out.push("Click \u201CCheck medications\u201D for the current list.");
-  for (const { entry, ev } of state.evaluations) {
-    const d = entry.decision;
-    const name = entry.line;
-    const resolved = d.status === "overridden" || d.status === "acknowledged" || (d.status === "approved" && ev.group !== "unidentified");
-    if ((ev.group === "review" || ev.group === "unidentified") && !resolved) out.push(name + ": needs clinician review.");
-    if (d.status !== "overridden" && d.status !== "acknowledged") {
-      for (const c of ev.components) {
-        if (c.resolution.spec.type === "basal_insulin" && (ev.group !== "review" || d.status === "approved") && !entry.attrs.basalPercent) {
-          out.push(name + ": choose the basal insulin percentage.");
-        }
-      }
-    }
-  }
-  if (!$("f-date").value && state.evaluations.some(({ ev }) => ev.components.length)) out.push("Add the surgery date.");
   return out;
 }
 
 function warnings() {
   const out = [];
   const s = surgery();
+  for (const { entry, ev } of state.evaluations) {
+    if (entry.text != null) continue;
+    for (const c of ev.components) {
+      if (c.resolution.spec.type === "basal_insulin" && ev.group === "dose_adjust" && !entry.attrs.basalPercent) out.push(entry.line + ": choose the basal insulin percentage, or edit the printed text.");
+    }
+  }
   if (state.instructions) for (const f of state.instructions.staffFlags) out.push(f.name + ": " + f.text);
-  if (state.instructions && state.instructions.fasting && !s.time) out.push("GLP-1 fasting times need the surgery start time.");
-  if (state.evaluations.some(({ ev }) => ev.components.some((c) => c.resolution.spec.type === "hours")) && !s.time) out.push("Hour-based holds need the surgery start time to print a clock time.");
+  if (!s.date && state.evaluations.some(({ ev }) => ev.components.length)) out.push("Add the surgery date to print dates.");
+  const tbd = $("f-start-tbd") && $("f-start-tbd").checked ? " It is marked TBD." : "";
+  if (state.instructions && state.instructions.fasting && !s.time) out.push("GLP-1 fasting times need the surgery start time." + tbd);
+  if (state.evaluations.some(({ ev }) => ev.components.some((c) => c.resolution.spec.type === "hours")) && !s.time) out.push("Hour-based holds need the surgery start time to print a clock time." + tbd);
   return Array.from(new Set(out));
 }
 
@@ -222,7 +205,7 @@ function intervalText(ev, comp) {
 }
 
 function lastDoseText(entry, comp) {
-  if (entry.lastDoseDate) return formatDate(entry.lastDoseDate) + " (set by clinician)";
+  if (entry.lastDoseDate) return formatDate(entry.lastDoseDate) + " (entered)";
   const t = comp.timing;
   const r = comp.resolution;
   if (r.action === "continue" || r.action === "review") return "";
@@ -235,15 +218,11 @@ function lastDoseText(entry, comp) {
 }
 
 function statusBadge(entry, ev) {
-  const d = entry.decision;
   if (entry.pending) return h("span", { className: "badge b-pending", text: "Checking…" });
-  if (d.status === "overridden") return h("span", { className: "badge b-clin", text: "Clinician override" });
-  if (d.status === "acknowledged") return h("span", { className: "badge b-clin", text: "Acknowledged by clinician" });
-  if (d.status === "approved") return h("span", { className: "badge b-clin", text: "Clinician approved" });
-  if (ev.group === "unidentified") return h("span", { className: "badge b-alert", text: ev.ident.status === STATUS.AMBIGUOUS ? "Ambiguous: review" : "Not recognized" });
+  if (ev.group === "unidentified") return h("span", { className: "badge b-alert", text: ev.ident.status === STATUS.AMBIGUOUS ? "Ambiguous" : "Not recognized" });
   if (ev.group === "review") return h("span", { className: "badge b-warn", text: "Needs review" });
-  if (entry.selectedRuleIds) return h("span", { className: "badge b-clin", text: "Clinician-selected formulation" });
-  return h("span", { className: "badge b-auto", text: "Automated" + (ev.draft ? " (draft rule)" : "") });
+  if (ev.draft) return h("span", { className: "badge b-auto", text: "Draft rule" });
+  return null;
 }
 
 function sourceLine(comp) {
@@ -299,7 +278,10 @@ function detailsPanel(entry, ev) {
       h("div", { className: "md-actions" }, options.map((o) => h("button", { type: "button", className: "btn btn-sm", "data-act": "choose", "data-key": k, "data-ids": o.ids.join(","), text: o.label })))]));
   }
   if (entry.selectedRuleIds) {
-    parts.push(h("p", { className: "md-note" }, ["Clinician chose: " + entry.selectedRuleIds.join(", ") + " ", h("button", { type: "button", className: "linkish", "data-act": "unchoose", "data-key": k, text: "Undo" })]));
+    parts.push(h("p", { className: "md-note" }, ["Chosen: " + entry.selectedRuleIds.join(", ") + " ", h("button", { type: "button", className: "linkish", "data-act": "unchoose", "data-key": k, text: "Undo" })]));
+  }
+  if (ident.correction) {
+    parts.push(h("p", { className: "md-note" }, ["A saved identification correction is in use. ", h("button", { type: "button", className: "linkish", "data-act": "uncorrect", "data-key": k, text: "Remove it" })]));
   }
 
   // Conditional inputs.
@@ -330,30 +312,12 @@ function detailsPanel(entry, ev) {
       const did = "mi-last-" + cssKey(k);
       const inp = h("input", { id: did, type: "date", "data-act": "lastdose", "data-key": k });
       inp.value = entry.lastDoseDate || "";
-      inputs.push(h("div", { className: "field" }, [h("label", { for: did, text: "Last dose date (clinician-set, optional)" }), inp,
+      inputs.push(h("div", { className: "field" }, [h("label", { for: did, text: "Last dose date (optional)" }), inp,
         h("span", { className: "hint", text: c.timing.ambiguity })]));
     }
   }
   if (inputs.length) parts.push(h("div", { className: "md-block md-inputs" }, [h("p", { className: "md-h", text: "Details needed" })].concat(inputs)));
 
-  // Decision controls.
-  const d = entry.decision;
-  const decision = [];
-  if (d.status === "automated") {
-    const canApprove = ev.group !== "unidentified" && printable(ev);
-    if (canApprove && ev.group !== "no_rule") decision.push(h("button", { type: "button", className: "btn btn-sm btn-primary", "data-act": "approve", "data-key": k, text: "Approve recommendation" }));
-    if (ev.group === "review" || ev.group === "unidentified") {
-      decision.push(h("button", { type: "button", className: "btn btn-sm", "data-act": "ack", "data-key": k, text: "Acknowledge: patient asks the prescriber" }));
-    }
-  } else {
-    decision.push(h("button", { type: "button", className: "btn btn-sm", "data-act": "reset", "data-key": k, text: d.status === "approved" ? "Undo approval" : "Remove " + (d.status === "overridden" ? "override" : "acknowledgment") }));
-  }
-  parts.push(h("div", { className: "md-block" }, [h("p", { className: "md-h", text: "Clinician decision" }), h("div", { className: "md-actions" }, decision),
-    d.status === "overridden" ? h("p", { className: "md-note", text: "Override: " + overrideSummary(d.override) + ". Reason: " + d.override.reason + "." }) : null,
-    d.status === "acknowledged" ? h("p", { className: "md-note", text: "Printed: \u201C" + d.override.text + "\u201D" }) : null]));
-
-  parts.push(overrideForm(entry));
-  parts.push(correctionForm(entry));
   return h("div", { className: "md-panel" }, parts);
 }
 
@@ -365,84 +329,44 @@ function candidateHint(attr, c) {
   return null;
 }
 
-function overrideSummary(o) {
-  if (!o) return "";
-  if (o.action === "continue") return "no change (continue)";
-  return "custom instruction \u201C" + o.text + "\u201D" + (o.date ? " on " + formatDate(o.date) : "");
-}
-
 function cssKey(k) { return k.replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + (k.length % 97); }
-
-function overrideForm(entry) {
-  const k = entry.key, c = cssKey(k);
-  const sel = h("select", { id: "ov-act-" + c, "data-key": k }, [
-    h("option", { value: "continue", text: "No change: patient continues it" }),
-    h("option", { value: "custom", text: "Custom instruction (printed)" })
-  ]);
-  return h("details", { className: "md-sub" }, [
-    h("summary", { text: "Override the recommendation" }),
-    h("div", { className: "field" }, [h("label", { for: "ov-act-" + c, text: "Instead" }), sel]),
-    h("div", { className: "field" }, [h("label", { for: "ov-text-" + c, text: "Instruction for the patient" }), h("input", { id: "ov-text-" + c, type: "text", maxlength: "240", placeholder: "For example: Take your last dose on Friday morning." })]),
-    h("div", { className: "field" }, [h("label", { for: "ov-date-" + c, text: "Date (optional; places it in the timeline)" }), h("input", { id: "ov-date-" + c, type: "date" })]),
-    h("div", { className: "field" }, [h("label", { for: "ov-reason-" + c, text: "Reason (required, kept in the audit record)" }), h("input", { id: "ov-reason-" + c, type: "text", maxlength: "240" })]),
-    h("button", { type: "button", className: "btn btn-sm", "data-act": "override", "data-key": k, text: "Save override" }),
-    h("p", { className: "md-err", id: "ov-err-" + c, role: "status" })
-  ]);
-}
-
-function correctionForm(entry) {
-  const k = entry.key, c = cssKey(k);
-  const sel = h("select", { id: "cx-kind-" + c }, [
-    h("option", { value: "rule_ids", text: "It is a medication in the rules library" }),
-    h("option", { value: "no_rule", text: "Identified; no rule in the library applies" }),
-    h("option", { value: "rxcui", text: "Use this RxCUI" })
-  ]);
-  const has = entry.ident && entry.ident.correction;
-  return h("details", { className: "md-sub" }, [
-    h("summary", { text: "Correct the identification" }),
-    h("p", { className: "hint", text: "Saved on this computer for this exact medication text (no patient information), and used for future patients." }),
-    has ? h("p", { className: "md-note" }, ["A saved correction is in use. ", h("button", { type: "button", className: "linkish", "data-act": "uncorrect", "data-key": k, text: "Remove it" })]) : null,
-    h("div", { className: "field" }, [h("label", { for: "cx-kind-" + c, text: "Correction" }), sel]),
-    h("div", { className: "field" }, [h("label", { for: "cx-val-" + c, text: "Rule, generic name, or RxCUI" }), h("input", { id: "cx-val-" + c, type: "text", list: "rule-options", maxlength: "120", placeholder: "Start typing a medication" })]),
-    h("div", { className: "field" }, [h("label", { for: "cx-reason-" + c, text: "Reason (required)" }), h("input", { id: "cx-reason-" + c, type: "text", maxlength: "240" })]),
-    h("button", { type: "button", className: "btn btn-sm", "data-act": "correct", "data-key": k, text: "Save correction" }),
-    h("p", { className: "md-err", id: "cx-err-" + c, role: "status" })
-  ]);
-}
 
 function row(entry, ev, open) {
   const comps = ev.governing ? ev.components.filter((c) => c.ruleId === ev.governing) : ev.components;
   const gov = comps[0];
   const name = ev.components.length || (ev.ident.genericNames || []).length ? displayName(ev) : "";
-  const d = entry.decision;
   let action, interval = "", last = "";
-  if (d.status === "overridden") action = d.override.action === "continue" ? "Continue (override)" : "Custom (override)";
-  else if (ev.group === "unidentified") action = "Identify";
+  if (ev.group === "unidentified") action = "Not recognized";
   else if (!gov) action = ev.group === "no_rule" ? "No rule" : "Review";
   else if (!ev.governing && ev.components.length > 1) action = "Review";
   else action = ACTION_LABEL[gov.resolution.action] || gov.resolution.action;
-  if (gov && d.status !== "overridden") {
+  if (gov) {
     interval = Array.from(new Set(comps.map((c) => intervalText(ev, c)).filter(Boolean))).join("; ");
     last = Array.from(new Set(comps.map((c) => lastDoseText(entry, c)).filter(Boolean))).join("; ");
   }
   const extra = [];
+  if (ev.group === "unidentified" || ev.group === "review") extra.push(Array.from(new Set(ev.reviewReasons))[0] || "");
   if (gov && gov.rule.instructions) extra.push(gov.rule.instructions);
   if (ev.labs.length) extra.push("Lab: " + ev.labs.map((l) => l.test + " within " + l.within_hours_before_surgery + " h before surgery, " + l.operator + " " + l.value).join("; "));
   if (ev.fasting) extra.push("GLP-1 fasting: clear liquids only >" + ev.fasting.clear_liquids_only_hours + " h, strict NPO >" + ev.fasting.strict_npo_hours + " h before surgery.");
-  if (ev.group === "unidentified" || ev.group === "review") extra.unshift(Array.from(new Set(ev.reviewReasons))[0] || "");
   const classes = Array.from(new Set(ev.components.map((c) => humanClass(c.rule.category)))).join(", ");
   const rid = "md-" + cssKey(entry.key);
-  const tr = h("tr", { className: "mr g-" + ev.group + (d.status !== "automated" ? " decided" : "") }, [
-    h("td", { "data-label": "Medication" }, [h("button", { type: "button", className: "mr-toggle", "aria-expanded": open ? "true" : "false", "aria-controls": rid, "data-act": "toggle", "data-key": entry.key, text: entry.line })]),
-    h("td", { "data-label": "Generic (brand)", text: name }),
-    h("td", { "data-label": "Class", text: classes }),
-    h("td", { "data-label": "Action" }, [h("span", { className: "act act-" + (gov ? gov.resolution.action : "review"), text: action })]),
-    h("td", { "data-label": "Interval or adjustment", text: interval }),
-    h("td", { "data-label": "Last dose", className: last === "Not calculated" ? "warn-cell" : "", text: last }),
-    h("td", { "data-label": "Additional instructions", className: "small", text: extra.filter(Boolean).join(" ") }),
-    h("td", { "data-label": "Review status" }, [statusBadge(entry, ev)])
+  const tid = "mt-" + cssKey(entry.key);
+  const edited = entry.text != null;
+  const auto = defaultText(ev, decisionFor(entry), surgery());
+  const textarea = h("textarea", { id: tid, className: "mr-text", rows: "3", maxlength: "600", "data-act": "text", "data-key": entry.key, "aria-label": "Printed text for " + entry.line,
+    placeholder: auto ? "Left out of the packet." : "Not printed. Type to add an instruction." });
+  textarea.value = edited ? entry.text : auto;
+  const tr = h("tr", { className: "mr g-" + ev.group + (edited ? " edited" : "") }, [
+    h("td", { "data-label": "Medication" }, [h("button", { type: "button", className: "mr-toggle", "aria-expanded": open ? "true" : "false", "aria-controls": rid, "data-act": "toggle", "data-key": entry.key, text: entry.line }), statusBadge(entry, ev)]),
+    h("td", { "data-label": "Generic (brand)" }, [name, classes ? h("span", { className: "mr-class", text: classes }) : null]),
+    h("td", { "data-label": "Rule" }, [h("span", { className: "act act-" + (gov ? gov.resolution.action : "review"), text: action }), interval ? h("span", { className: "mr-sub", text: interval }) : null,
+      last ? h("span", { className: "mr-sub" + (last === "Not calculated" ? " warn-cell" : ""), text: "Last dose: " + last }) : null]),
+    h("td", { "data-label": "Notes for staff", className: "small", text: extra.filter(Boolean).join(" ") }),
+    h("td", { "data-label": "Printed in the packet", className: "mr-print" }, [textarea,
+      edited ? h("button", { type: "button", className: "linkish", "data-act": "untext", "data-key": entry.key, text: "Use the automatic text" }) : null])
   ]);
-  const detail = h("tr", { className: "mr-detail", id: rid, hidden: !open }, [h("td", { colspan: "8" }, [open ? detailsPanel(entry, ev) : null])]);
+  const detail = h("tr", { className: "mr-detail", id: rid, hidden: !open }, [h("td", { colspan: "5" }, [open ? detailsPanel(entry, ev) : null])]);
   return [tr, detail];
 }
 
@@ -451,7 +375,7 @@ const openRows = new Set();
 function table(rows, caption) {
   return h("div", { className: "mt-wrap" }, [h("table", { className: "med-table" }, [
     h("caption", { className: "sr-only", text: caption }),
-    h("thead", {}, [h("tr", {}, ["Medication (as entered)", "Generic (brand)", "Class", "Action", "Interval or adjustment", "Last dose", "Additional instructions", "Review status"].map((t) => h("th", { scope: "col", text: t })))]),
+    h("thead", {}, [h("tr", {}, ["Medication (as entered)", "Generic (brand)", "Rule", "Notes for staff", "Printed in the packet (edit as needed)"].map((t) => h("th", { scope: "col", text: t })))]),
     h("tbody", {}, rows)
   ])]);
 }
@@ -475,11 +399,9 @@ function render() {
     }
   }
   for (const item of state.evaluations) {
-    const { entry, ev } = item;
-    const d = entry.decision;
+    const { ev } = item;
     let g = ev.group;
-    if (d.status === "overridden" && d.override.action === "continue") g = "reconcile";
-    else if (g === "continue" || g === "no_rule") g = "reconcile";
+    if (g === "continue" || g === "no_rule") g = "reconcile";
     buckets[g].push(item);
     if ((ev.labs.length || ev.fasting) && g !== "labs_fasting") buckets.labs_fasting.push(item);
   }
@@ -503,7 +425,7 @@ function render() {
     }));
     const det = h("details", { className: "mg mg-reconcile", id: "med-reconcile" }, [
       h("summary", {}, ["Reconciliation: no change under the rules, or no rule in the library", h("span", { className: "count", text: String(rec.length) })]),
-      h("p", { className: "hint", text: "No rule in the library is not a determination that a medication is safe to continue. Reconcile these with the prescriber as usual. They are not listed in the patient's plan." }),
+      h("p", { className: "hint", text: "No rule in the library is not a determination that a medication is safe to continue. These are not listed in the patient's plan unless you type an instruction for them." }),
       table(rows, "Reconciliation")
     ]);
     if (openRows.has("reconcile-open")) det.open = true;
@@ -511,7 +433,7 @@ function render() {
   }
 
   renderStatus();
-  renderFinalize();
+  renderNotes();
   renderSummary();
   emit();
 }
@@ -523,14 +445,10 @@ function renderSummary() {
   if (!state.loaded) { el.appendChild(h("p", { className: state.error ? "staff-warn" : "hint", text: state.error || "Loading medication rules…" })); return; }
   if (!state.order.length) return;
   const counts = {};
-  for (const { entry, ev } of state.evaluations) {
-    const g = entry.decision.status === "overridden" && entry.decision.override.action === "continue" ? "continue" : ev.group;
-    counts[g] = (counts[g] || 0) + 1;
-  }
+  for (const { ev } of state.evaluations) counts[ev.group] = (counts[ev.group] || 0) + 1;
   const parts = [["hold", "to stop"], ["dose_adjust", "dose change"], ["review", "need review"], ["unidentified", "not recognized"], ["continue", "no change"], ["no_rule", "no rule"]]
     .filter(([g]) => counts[g]).map(([g, l]) => counts[g] + " " + l);
-  el.appendChild(h("p", {}, [state.order.length + " medications: " + (parts.join(", ") || "checking…") + ". ", h("a", { href: "#med-panel", text: "Open the medication review" })]));
-  if (state.finalized) el.appendChild(h("p", { className: "ok-note", text: "Finalized by " + state.finalized.by + "." }));
+  el.appendChild(h("p", {}, [state.order.length + " medications: " + (parts.join(", ") || "checking…") + ". ", h("a", { href: "#med-panel", text: "Review or edit the printed text" })]));
 }
 
 function renderStatus() {
@@ -543,25 +461,16 @@ function renderStatus() {
   el.appendChild(h("span", { className: "pill" + (state.rxnormOnline === false ? " pill-warn" : ""), text: state.rxnormOnline === false ? "RxNorm offline: cache and name matching only" : "RxNorm " + (state.rxnormVersion || "") }));
 }
 
-function renderFinalize() {
+function renderNotes() {
   const b = blockers();
   const w = warnings();
-  const reasonEl = $("med-finalize-reason");
-  reasonEl.textContent = "";
-  if (state.finalized) {
-    reasonEl.appendChild(h("p", { className: "ok-note", text: "Finalized by " + state.finalized.by + " at " + new Date(state.finalized.at).toLocaleString() + ". Any change will require finalizing again." }));
-  } else if (b.length) {
-    reasonEl.appendChild(h("p", { className: "staff-warn", text: "Before finalizing:" }));
-    reasonEl.appendChild(h("ul", { className: "staff-notes" }, b.map((t) => h("li", { text: t }))));
-  }
+  const el = $("med-notes");
+  el.textContent = "";
+  if (b.length) el.appendChild(h("ul", { className: "staff-notes" }, b.map((t) => h("li", { text: t }))));
   if (w.length) {
-    reasonEl.appendChild(h("p", { className: "hint", text: "Check before printing (not blocking):" }));
-    reasonEl.appendChild(h("ul", { className: "staff-notes" }, w.map((t) => h("li", { text: t }))));
+    el.appendChild(h("p", { className: "hint", text: "Check before printing:" }));
+    el.appendChild(h("ul", { className: "staff-notes" }, w.map((t) => h("li", { text: t }))));
   }
-  const reviewer = $("f-reviewer").value.trim();
-  $("med-finalize").disabled = !!state.finalized || b.length > 0 || !reviewer;
-  $("med-finalize").textContent = state.finalized ? "Finalized" : "Finalize medication plan";
-  if (!state.finalized && !b.length && !reviewer) reasonEl.appendChild(h("p", { className: "hint", text: "Enter the reviewing clinician to finalize." }));
 }
 
 // ---------- Actions ----------
@@ -573,8 +482,6 @@ function onClick(e) {
   if (!btn || btn.tagName === "SELECT" || btn.tagName === "INPUT") return;
   const key = btn.getAttribute("data-key");
   const entry = key ? entryFor(key) : null;
-  const c = key ? cssKey(key) : "";
-  const reviewer = $("f-reviewer").value.trim() || null;
   switch (btn.getAttribute("data-act")) {
     case "toggle": {
       const g = btn.getAttribute("data-group");
@@ -592,56 +499,15 @@ function onClick(e) {
     case "unchoose":
       entry.selectedRuleIds = null;
       break;
-    case "approve":
-      entry.decision = { status: "approved", by: reviewer, at: new Date().toISOString() };
+    case "untext":
+      entry.text = null;
       break;
-    case "ack":
-      entry.decision = { status: "acknowledged", by: reviewer, at: new Date().toISOString(),
-        override: { action: "custom", text: "Ask the doctor who prescribes this medicine what to do with it before surgery, and tell your surgery team.", reason: "Acknowledged for prescriber follow-up" } };
-      break;
-    case "reset":
-      entry.decision = { status: "automated" };
-      break;
-    case "override": {
-      const act = $("ov-act-" + c).value;
-      const text = $("ov-text-" + c).value.trim();
-      const reason = $("ov-reason-" + c).value.trim();
-      const date = $("ov-date-" + c).value || null;
-      const err = $("ov-err-" + c);
-      if (!reason) { err.textContent = "Enter a reason for the override."; return; }
-      if (act === "custom" && !text) { err.textContent = "Enter the instruction to print."; return; }
-      entry.decision = { status: "overridden", by: reviewer, at: new Date().toISOString(), override: { action: act, text: act === "custom" ? text : "", date: act === "custom" ? date : null, reason } };
-      break;
-    }
-    case "correct": {
-      const kind = $("cx-kind-" + c).value;
-      const val = $("cx-val-" + c).value.trim();
-      const reason = $("cx-reason-" + c).value.trim();
-      const err = $("cx-err-" + c);
-      if (!reason) { err.textContent = "Enter a reason for the correction."; return; }
-      const correction = { key: entry.ident.normalized, kind, reason, by: reviewer };
-      if (kind === "rule_ids") {
-        const id = (/\[([a-z0-9_]+)\]\s*$/.exec(val) || [])[1] || val;
-        if (!engine.rules.has(id)) { err.textContent = "Choose a medication from the list."; return; }
-        correction.ruleIds = [id];
-        correction.genericNames = [engine.rules.get(id).generic_name];
-      } else if (kind === "no_rule") {
-        if (!val) { err.textContent = "Enter the generic name."; return; }
-        correction.genericName = val;
-      } else {
-        if (!/^\d{1,9}$/.test(val)) { err.textContent = "Enter a numeric RxCUI."; return; }
-        correction.rxcui = val;
-      }
-      cache.putCorrection(correction).then(() => reidentify(entry));
-      return;
-    }
     case "uncorrect":
       cache.deleteCorrection(entry.ident.normalized).then(() => reidentify(entry));
       return;
     default:
       return;
   }
-  unfinalize();
   render();
 }
 
@@ -657,59 +523,28 @@ function onChange(e) {
     entry.attrs[attr] = attr === "basalPercent" || attr === "basalUnits" ? (v ? Number(v) : null) : (v || null);
   } else if (act === "lastdose") {
     entry.lastDoseDate = t.value || null;
+  } else if (act === "text") {
+    setText(entry, t.value);
   } else return;
-  unfinalize();
   render();
 }
 
-function finalize() {
-  const by = $("f-reviewer").value.trim();
-  if (!by || blockers().length) return;
-  state.finalized = { by, at: new Date().toISOString(), sha256: state.sha256, version: state.library.library_version };
-  for (const { entry } of state.evaluations) if (entry.decision.status !== "automated" && !entry.decision.by) entry.decision.by = by;
-  render();
+// Typing updates the packet without rebuilding the table, so focus stays put.
+function onInput(e) {
+  const t = e.target;
+  if (!t.getAttribute || t.getAttribute("data-act") !== "text") return;
+  const entry = entryFor(t.getAttribute("data-key"));
+  if (!entry) return;
+  setText(entry, t.value);
+  evaluateAll();
+  renderNotes();
+  emit();
 }
 
-export function auditRecord() {
-  const s = surgery();
-  return {
-    record: "Pre-op medication plan audit record",
-    generatedAt: new Date().toISOString(),
-    note: "Contains no patient name. Store with the patient's chart according to clinic policy.",
-    rulesLibrary: { version: state.library.library_version, schemaVersion: state.library.schema_version, sha256: state.sha256, status: state.library.status, timingConventions: state.library.timing_conventions },
-    rxnorm: { version: state.rxnormVersion, online: state.rxnormOnline },
-    surgery: s,
-    scope: scope(),
-    finalized: state.finalized,
-    medications: state.evaluations.map(({ entry, ev }) => ({
-      original: entry.line,
-      normalized: ev.ident.normalized,
-      notSentToRxNorm: entry.privacy || null,
-      identification: {
-        status: ev.ident.status, method: ev.ident.method, confidence: ev.ident.confidence, rxnormStatus: ev.ident.rxnormStatus,
-        productRxcui: ev.ident.productRxcui || null, productName: ev.ident.productName || null, ingredients: ev.ident.genericNames || [],
-        ingredientRxcuis: ev.ident.ingredientRxcuis || [], formulation: ev.ident.formulation || null, correction: ev.ident.correction || null,
-        clinicianSelectedRuleIds: entry.selectedRuleIds
-      },
-      rules: ev.components.map((c) => ({ id: c.ruleId, source: c.rule.source, sourcePages: c.rule.source_pages || [], action: c.rule.action, resolvedAction: c.resolution.action, timing: c.timing.relative, lastDose: c.timing.lastDose ? c.timing.lastDose.text : null, timingFlag: c.timing.ambiguity })),
-      combinations: ev.combinations.map((c) => c.id),
-      automatedRecommendation: { group: ev.group, governingRule: ev.governing, reviewReasons: Array.from(new Set(ev.reviewReasons)), notes: ev.notes },
-      attributes: entry.attrs,
-      clinicianLastDoseDate: entry.lastDoseDate,
-      decision: entry.decision
-    })),
-    patientInstructions: state.instructions
-  };
-}
-
-function downloadAudit() {
-  const blob = new Blob([JSON.stringify(auditRecord(), null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "preop-medication-audit-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".json";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+function setText(entry, value) {
+  const ev = state.evaluations.find((x) => x.entry === entry);
+  const auto = ev ? defaultText(ev.ev, { ...decisionFor(entry), text: null }, surgery()) : "";
+  entry.text = value === auto ? null : value;
 }
 
 async function renderCache() {
@@ -725,18 +560,16 @@ window.PreopMeds = {
   state() {
     return {
       loaded: state.loaded, error: state.error, hasList: !!$("f-medlist").value.trim(),
-      finalized: state.finalized, blockers: blockers(), instructions: state.instructions,
+      blockers: blockers(), instructions: state.instructions,
       library: state.library ? { version: state.library.library_version, status: state.library.status, sha256: state.sha256 } : null,
-      rxnormVersion: state.rxnormVersion, diabetes: state.evaluations.some(({ ev, entry }) => ev.diabetes && entry.decision.status !== "overridden")
+      rxnormVersion: state.rxnormVersion, diabetes: !!(state.instructions && state.evaluations.some(({ ev }) => ev.diabetes && ev.group !== "unidentified"))
     };
   },
   reset() {
     state.entries.clear();
     state.order = [];
     state.checkedText = null;
-    state.finalized = null;
     openRows.clear();
-    for (const id of ["f-renal", "f-outscope"]) if ($(id)) $(id).checked = false;
     render();
   }
 };
@@ -769,8 +602,6 @@ async function init() {
     client = new RxNormClient({ fetch: window.fetch.bind(window) });
     identifier = new MedicationIdentifier({ client, cache, matcher });
     state.loaded = true;
-    const dl = $("rule-options");
-    for (const r of library.rules) dl.appendChild(h("option", { value: r.generic_name + " — " + humanClass(r.category) + " [" + r.id + "]" }));
     client.version().then((v) => { state.rxnormVersion = v; identifier.rxnormVersion = v; state.rxnormOnline = true; renderStatus(); emit(); })
       .catch(() => { state.rxnormOnline = false; renderStatus(); });
   } catch (e) {
@@ -780,25 +611,22 @@ async function init() {
 
   let timer = null;
   $("f-medlist").addEventListener("input", () => {
-    unfinalize();
     clearTimeout(timer);
     timer = setTimeout(checkMedications, 1500);
     render();
   });
   $("f-medlist").addEventListener("blur", () => { clearTimeout(timer); if (state.checkedText !== $("f-medlist").value) checkMedications(); });
   $("med-check").addEventListener("click", () => { clearTimeout(timer); checkMedications(); });
-  for (const id of ["f-date", "f-start", "f-tz", "f-renal", "f-outscope"]) {
+  for (const id of ["f-date", "f-start", "f-tz"]) {
     const el = $(id);
-    if (el) el.addEventListener("change", () => { unfinalize(); render(); });
-    if (el && el.type !== "checkbox") el.addEventListener("input", () => { unfinalize(); render(); });
+    if (el) el.addEventListener("change", render);
+    if (el) el.addEventListener("input", render);
   }
   $("f-patient").addEventListener("change", () => { if (state.order.length) { state.checkedText = null; checkMedications(); } });
   $("med-groups").addEventListener("click", onClick);
   $("med-groups").addEventListener("change", onChange);
+  $("med-groups").addEventListener("input", onInput);
   $("med-groups").addEventListener("toggle", (e) => { if (e.target.id === "med-reconcile") { if (e.target.open) openRows.add("reconcile-open"); else openRows.delete("reconcile-open"); } }, true);
-  $("f-reviewer").addEventListener("input", () => { unfinalize(); renderFinalize(); emit(); });
-  $("med-finalize").addEventListener("click", finalize);
-  $("med-audit").addEventListener("click", downloadAudit);
   $("med-cache-clear").addEventListener("click", async () => { await cache.clearIdentifications(); renderCache(); });
   if ($("f-medlist").value.trim()) checkMedications();
   render();

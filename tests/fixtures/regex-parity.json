@@ -9441,7 +9441,7 @@
   },
   {
    "input": "calcium supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9450,7 +9450,7 @@
   },
   {
    "input": "Caltrate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9459,7 +9459,7 @@
   },
   {
    "input": "Citracal",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9468,7 +9468,7 @@
   },
   {
    "input": "calcium carbonate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9477,7 +9477,7 @@
   },
   {
    "input": "calcium citrate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9486,7 +9486,7 @@
   },
   {
    "input": "calcium",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_calcium"
    ],
@@ -9495,7 +9495,7 @@
   },
   {
    "input": "magnesium supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9504,7 +9504,7 @@
   },
   {
    "input": "Mag-Ox",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9513,7 +9513,7 @@
   },
   {
    "input": "Slow-Mag",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9522,7 +9522,7 @@
   },
   {
    "input": "magnesium oxide",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9531,7 +9531,7 @@
   },
   {
    "input": "magnesium glycinate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9540,7 +9540,7 @@
   },
   {
    "input": "magnesium citrate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9549,7 +9549,7 @@
   },
   {
    "input": "magnesium chloride",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9558,7 +9558,7 @@
   },
   {
    "input": "magnesium",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_magnesium"
    ],
@@ -9567,7 +9567,7 @@
   },
   {
    "input": "iron supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9576,7 +9576,7 @@
   },
   {
    "input": "Feosol",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9585,7 +9585,7 @@
   },
   {
    "input": "Slow Fe",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9594,7 +9594,7 @@
   },
   {
    "input": "Fer-In-Sol",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9603,7 +9603,7 @@
   },
   {
    "input": "ferrous sulfate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9612,7 +9612,7 @@
   },
   {
    "input": "ferrous gluconate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9621,7 +9621,7 @@
   },
   {
    "input": "ferrous fumarate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9630,7 +9630,7 @@
   },
   {
    "input": "iron",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_iron"
    ],
@@ -9639,7 +9639,7 @@
   },
   {
    "input": "zinc supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_zinc"
    ],
@@ -9648,7 +9648,7 @@
   },
   {
    "input": "zinc sulfate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_zinc"
    ],
@@ -9657,7 +9657,7 @@
   },
   {
    "input": "zinc gluconate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_zinc"
    ],
@@ -9666,7 +9666,7 @@
   },
   {
    "input": "zinc picolinate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_zinc"
    ],
@@ -9675,7 +9675,7 @@
   },
   {
    "input": "zinc",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_zinc"
    ],
@@ -9684,7 +9684,7 @@
   },
   {
    "input": "potassium supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9693,7 +9693,7 @@
   },
   {
    "input": "Klor-Con",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9702,7 +9702,7 @@
   },
   {
    "input": "K-Dur",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9711,7 +9711,7 @@
   },
   {
    "input": "Micro-K",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9720,7 +9720,7 @@
   },
   {
    "input": "Urocit-K",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9729,7 +9729,7 @@
   },
   {
    "input": "potassium chloride",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9738,7 +9738,7 @@
   },
   {
    "input": "potassium citrate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9747,7 +9747,7 @@
   },
   {
    "input": "potassium",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_potassium"
    ],
@@ -9756,7 +9756,7 @@
   },
   {
    "input": "mineral supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9765,7 +9765,7 @@
   },
   {
    "input": "selenium",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9774,7 +9774,7 @@
   },
   {
    "input": "chromium picolinate",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9783,7 +9783,7 @@
   },
   {
    "input": "iodine supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9792,7 +9792,7 @@
   },
   {
    "input": "copper supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9801,7 +9801,7 @@
   },
   {
    "input": "manganese supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9810,7 +9810,7 @@
   },
   {
    "input": "electrolyte supplement",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "mineral_other"
    ],
@@ -9819,7 +9819,7 @@
   },
   {
    "input": "valerian root",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "valerian"
    ],
@@ -9828,7 +9828,7 @@
   },
   {
    "input": "valerian",
-   "status": "REVIEW_REQUIRED",
+   "status": "MATCHED_RULE",
    "rule_ids": [
     "valerian"
    ],

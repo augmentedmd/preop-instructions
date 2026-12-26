@@ -36,10 +36,6 @@ export const CONDITIONAL_INPUTS = {
   opioid_schedule: {
     attr: "opioidSchedule", label: "How the opioid is taken",
     options: [["scheduled", "Chronic scheduled baseline dose"], ["prn", "As needed (PRN) only"], ["both", "Scheduled dose plus PRN breakthrough doses"]]
-  },
-  supplement_indication: {
-    attr: "supplementIndication", label: "Supplement indication",
-    options: [["nonessential", "Nonessential supplement"], ["necessary", "Medically necessary replacement"]]
   }
 };
 
@@ -114,22 +110,15 @@ export class RulesEngine {
         if (a.opioidSchedule === "prn") return { ...base, action: "hold", requiresReview: false, resolved: true, spec: { type: "day_of_surgery" }, scope: "prn" };
         if (a.opioidSchedule === "both") return { ...base, action: "hold", requiresReview: false, resolved: true, spec: { type: "day_of_surgery" }, scope: "prn_only" };
         return unresolved;
-      case "supplement_indication":
-        if (a.supplementIndication === "nonessential" && rule.conditional_hold_days != null) {
-          return { ...base, action: "hold", requiresReview: false, resolved: true, spec: { type: "days", n: rule.conditional_hold_days, comparator: null, includesProcedureDay: undefined, unit: "calendar_days" } };
-        }
-        if (a.supplementIndication === "necessary") return { ...unresolved, resolved: true, note: "Medically necessary replacement: individualized instructions." };
-        return unresolved;
       default:
         return unresolved;
     }
   }
 
   // ident: result of MedicationIdentifier.identify. attrs: confirmed conditional inputs.
-  // ctx: { surgery: {date, time, tz}, scope: {renalImpairment, outOfScope} }
+  // ctx: { surgery: {date, time, tz} }
   evaluate(ident, attrs = {}, ctx = {}) {
     const surgery = ctx.surgery || {};
-    const scope = ctx.scope || {};
     const combos = (ident.combinations || []).map((c) => this.combos.get(c.id) || c);
     const reasons = (ident.reviewReasons || []).slice();
     const notes = [];
@@ -186,9 +175,6 @@ export class RulesEngine {
       if (result.group === "no_rule") notes.push("No rule in the library for this medication. This is not confirmation that it is safe to continue; reconcile with the prescriber.");
       return result;
     }
-
-    if (scope.renalImpairment) reasons.push("Known renal impairment: outside the protocol's normal-renal-function default. Individualized plan required.");
-    if (scope.outOfScope) reasons.push("Complex cardiovascular or thrombotic condition: outside the protocol scope. Individualized plan required.");
 
     const actions = components.map((c) => c.resolution.action);
     if (components.length > 1) {
